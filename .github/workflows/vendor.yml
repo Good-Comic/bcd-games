@@ -1,0 +1,51 @@
+name: Vendor submodules
+on:
+  workflow_dispatch:
+    inputs:
+      source: {required: true}
+      mode: {required: true}
+      target: {required: true}
+permissions:
+  contents: read
+jobs:
+  vendor:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Commit submodules as normal folders
+        env:
+          TOKEN: ${{ secrets.VENDOR_TOKEN }}
+          SOURCE: ${{ inputs.source }}
+          MODE: ${{ inputs.mode }}
+          TARGET: ${{ inputs.target }}
+          BASE: ${{ github.event.repository.default_branch }}
+          HOST: ${{ github.server_url }}
+        run: |
+          set -euo pipefail
+          test -n "$TOKEN" || { echo "::error::add the VENDOR_TOKEN secret"; exit 1; }
+          export GIT_LFS_SKIP_SMUDGE=1
+          git config --global user.name "$GITHUB_ACTOR"
+          git config --global user.email "$GITHUB_ACTOR@users.noreply.github.com"
+          git clone "$HOST/$GITHUB_REPOSITORY" src
+          cd src
+          base=$(git rev-parse "origin/$BASE")
+          git checkout -q --detach "$SOURCE" 2>/dev/null || git checkout -q --detach "origin/$SOURCE"
+          git submodule update --init --recursive --depth 1
+          subs=$(git ls-files -s | awk '$1=="160000"' | cut -f2)
+          for s in $subs; do git rm -q --cached "$s"; done
+          find . -mindepth 2 -name .git -prune -exec rm -rf {} +
+          rm -rf .git/modules .gitmodules .github/workflows/vendor.yml
+          git rm -q --cached --ignore-unmatch .gitmodules .github/workflows/vendor.yml
+          for s in $subs; do git add -f -A -- "$s"; done
+          tree=$(git write-tree)
+          msg="vendor submodules into the repo (from $SOURCE)"
+          host=${HOST#https://}
+          auth="https://x-access-token:$TOKEN@$host"
+          case "$MODE" in
+            branch|main)
+              [ "$MODE" = main ] && TARGET=$BASE
+              commit=$(git commit-tree "$tree" -p "$base" -m "$msg")
+              git push "$auth/$GITHUB_REPOSITORY" "$commit:refs/heads/$TARGET" ;;
+            newrepo)
+              commit=$(git commit-tree "$tree" -m "$msg")
+              git push "$auth/$TARGET" "$commit:refs/heads/main" ;;
+          esac
