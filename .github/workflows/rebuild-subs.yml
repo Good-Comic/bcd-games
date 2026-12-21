@@ -1,0 +1,55 @@
+name: Rebuild submodules
+on:
+  workflow_dispatch:
+    inputs:
+      source: {required: true}
+      pairs: {required: true}
+      owner: {required: true}
+permissions:
+  contents: read
+jobs:
+  rebuild:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Push each folder to its own repo and link it
+        env:
+          TOKEN: ${{ secrets.VENDOR_TOKEN }}
+          SOURCE: ${{ inputs.source }}
+          PAIRS: ${{ inputs.pairs }}
+          OWNER: ${{ inputs.owner }}
+          BRANCH: ${{ github.ref_name }}
+          HOST: ${{ github.server_url }}
+        run: |
+          set -euo pipefail
+          test -n "$TOKEN" || { echo "::error::add the VENDOR_TOKEN secret"; exit 1; }
+          export GIT_LFS_SKIP_SMUDGE=1
+          git config --global user.name "$GITHUB_ACTOR"
+          git config --global user.email "$GITHUB_ACTOR@users.noreply.github.com"
+          git config --global http.postBuffer 524288000
+          host=${HOST#https://}
+          auth="https://x-access-token:$TOKEN@$host"
+          git clone "$auth/$GITHUB_REPOSITORY" main
+          cd main
+          git checkout -q "$BRANCH"
+          git cat-file -e "$SOURCE^{commit}"
+          for pair in $PAIRS; do
+            path=${pair%%=*}
+            repo=${pair#*=}
+            work=$(mktemp -d)
+            git archive "$SOURCE" -- "$path" | tar -x -C "$work"
+            test -n "$(ls -A "$work/$path")" || { echo "::error::$path is empty in $SOURCE"; exit 1; }
+            git -C "$work/$path" init -q -b main
+            git -C "$work/$path" add -f -A
+            git -C "$work/$path" commit -q -m "Import $path"
+            git -C "$work/$path" push -q --force "$auth/$OWNER/$repo.git" main
+            sha=$(git -C "$work/$path" rev-parse HEAD)
+            git update-index --add --cacheinfo "160000,$sha,$path"
+            name=$(git config -f .gitmodules --get-regexp '^submodule\..*\.path$' | awk -v p="$path" '$2==p{print $1}' | sed -e 's/^submodule\.//' -e 's/\.path$//')
+            test -n "$name" || { echo "::error::$path is not in .gitmodules"; exit 1; }
+            git config -f .gitmodules "submodule.$name.url" "https://$host/$OWNER/$repo.git"
+            echo "$path -> $OWNER/$repo @ $sha"
+            rm -rf "$work"
+          done
+          git add .gitmodules
+          git commit -q -m "ghp: submodules rebuilt from vendored copy, now in my own repos"
+          git push "$auth/$GITHUB_REPOSITORY" "HEAD:refs/heads/$BRANCH"

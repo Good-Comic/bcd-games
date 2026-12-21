@@ -1,0 +1,16 @@
+[submodule "FEX"]
+	path = FEX
+	url = https://github.com/jkdqfj4gq4-maker/bcd-fex.git
+	branch = ios-port-2607
+[submodule "wine"]
+	path = wine
+	url = https://github.com/jkdqfj4gq4-maker/bcd-wine.git
+	branch = madeira-lgpl
+[submodule "dxmt"]
+	path = dxmt
+	url = https://github.com/jkdqfj4gq4-maker/bcd-dxmt.git
+	branch = ios-port
+[submodule "madeira-dock"]
+	path = madeira-dock
+	url = https://github.com/jkdqfj4gq4-maker/bcd-dock.git
+	branch = main
