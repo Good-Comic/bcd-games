@@ -27,7 +27,7 @@ jobs:
   build:
     # madeira-bcd: runs only in the owner's repository; a fork's run is skipped.
     if: github.repository == 'jkdqfj4gq4-maker/bcd'
-    runs-on: macos-15-xlarge
+    runs-on: macos-15-intel
     # contents: write only so the token can see DRAFT releases, which is where
     # the Metal Shader Converter installer is kept (drafts are not public).
     # Nothing in this job creates, edits or pushes anything.
