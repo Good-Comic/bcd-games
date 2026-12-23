@@ -4,7 +4,7 @@
 # Modified by BCD (thebcd69), 2026-11-11: the switch is off unless exactly 1.
 # Portions copyright 2026 Bogdan Seniuc: code taken from https://github.com/thebcd69/bcd-games (pull request #55 by bogsen)
 # under GPL-3.0-or-later and modified for BCD in November 2026. See THIRD-PARTY-NOTICES.md.
-"""env.MADEIRA_SELF_WRITE (off unless exactly 1): a program's NtWriteVirtualMemory into its own memory is done in ntdll (virtual_ios.c).
+"""env.MADEIRA_SELF_WRITE (unset: on for 32-bit; set: only exactly 1): a program's NtWriteVirtualMemory into its own memory is done in ntdll (virtual_ios.c).
 
 The server writes with the target's task port, which iOS pseudo-processes do not have, so a program's WriteProcessMemory into itself
 (Ubisoft Connect's and Far Cry 4's hooks) failed. ios_self_write writes it page by page, as Windows does, when the range is the
@@ -16,8 +16,8 @@ Checks:
      for mach_vm_write, so an unwritable page is an error, not a fault): pages written (Wine-recorded writable: direct;
      write-watched: the watch updated; aliased: through the pool's RW view; PAGE_EXECUTE_READ under this thread's last writable
      protect: once) and refused (read-only, also in a host page a neighbour makes writable; guard; uncommitted); a partial count;
-     a write stopped at its first page takes the unchanged server request; the switch (only exactly "1" is on; read at each
-     call; unset, the write goes to the server as before); the reach (a 32-bit program: its window; a 64-bit program: an image view or its own hook zone, not another process's
+     a write stopped at its first page takes the unchanged server request; the switch (unset: 32-bit only; set: only exactly "1";
+     read at each call); the reach (a 32-bit program: its window; a 64-bit program: an image view or its own hook zone, not another process's
      zone, a complete private VirtualAlloc view tagged with its PEB (rechecked before each page's write), but not foreign or
      unknown-owner memory, sections, system views, placeholders, quarantine, a 32-bit window or a range longer than a window);
      deterministic unmap/reuse to another owner between admission and either page's write; the log, in a fresh process (one line
@@ -186,6 +186,9 @@ static void *ios_jit_current_peb( void ) { return cur_peb; }
 #define SERVER_START_REQ(type) do { struct { unsigned handle; uint64_t addr; } req_s, *req = &req_s; \
                                     struct { SIZE_T written; } reply_s = { 0 }, *reply = &reply_s;
 #define SERVER_END_REQ (void)req; } while (0)
+/* the SA-MP cross-process branch is not under test here */
+static int ios_samp_remote_write( HANDLE p, void *a, const void *b, SIZE_T n, SIZE_T *w, unsigned int *s )
+{ (void)p; (void)a; (void)b; (void)n; (void)w; (void)s; return 0; }
 '''
 
 TESTS = r'''
@@ -271,7 +274,7 @@ static void test_nt32( void )
 
 static void test_switch( void )
 {
-    static const char *off[] = { NULL, "", "0", "yes", "00", "0 ", "1 ", "01" };
+    static const char *off[] = { "", "0", "yes", "00", "0 ", "1 ", "01" };
     unsigned i;
 
     for (i = 0; i < sizeof(off) / sizeof(off[0]); i++)
@@ -279,10 +282,13 @@ static void test_switch( void )
         (void)(off[i] ? setenv( "MADEIRA_SELF_WRITE", off[i], 1 ) : unsetenv( "MADEIRA_SELF_WRITE" ));
         T( !ios_self_write_enabled() );
     }
+    unsetenv( "MADEIRA_SELF_WRITE" );                             /* unset: on for a 32-bit program only */
+    T( ios_self_write_enabled() );
+    wow32 = 0; T( !ios_self_write_enabled() ); wow32 = 1;
     setenv( "MADEIRA_SELF_WRITE", "1", 1 );
     T( ios_self_write_enabled() );
     reset(); layout( 0, 8, RW );
-    unsetenv( "MADEIRA_SELF_WRITE" );                             /* off: the write goes to the server, which refuses it, as before */
+    setenv( "MADEIRA_SELF_WRITE", "0", 1 );                       /* off: the write goes to the server, which refuses it, as before */
     T( !ios_self_write_enabled() && nw( P(1), 16 ) == STATUS_ACCESS_DENIED && n_server == 1 && P(1)[0] == 0x11 );
     setenv( "MADEIRA_SELF_WRITE", "1", 1 );                       /* read at each call */
     T( nw( P(1), 16 ) == STATUS_SUCCESS && n_server == 1 );
@@ -432,7 +438,7 @@ int main( int argc, char **argv )
                                                            .jit_rw_alias = (ULONG_PTR)alias_rw, .jit_rx_alias = (ULONG_PTR)alias_rw };
     ios_jit_anon_alias_count = 1;
     for (i = 0; i < (int)sizeof(data); i++) data[i] = (unsigned char)(i * 7 + 3);
-    setenv( "MADEIRA_SELF_WRITE", "1", 1 );   /* off by default; every test but test_switch runs with it on */
+    setenv( "MADEIRA_SELF_WRITE", "1", 1 );   /* every test but test_switch runs with it on */
     if (argc > 1 && !strcmp( argv[1], "log" )) test_log();
     else { test_pages(); test_record(); test_nt32(); test_switch(); test_reach64(); test_private64(); }
     printf( "%s\n", fails ? "HARNESS FAILED" : "harness ok" );
@@ -510,9 +516,9 @@ check("the server still has no port for a pseudo-process and still refuses its w
 check("CI runs this check", "run: python3 tests/host/check-self-write.py" in (root / ".github/workflows/build-ipa.yml").read_text())
 gen = (root / "build/tools/gen-config-catalog.py").read_text()
 cat = (root / "app/Madeira/ConfigCatalog.generated.swift").read_text()
-check("the catalog documents env.MADEIRA_SELF_WRITE, off by default, in the generator and its output",
-      re.search(r'"env\.MADEIRA_SELF_WRITE": \{[^}]*"default": "0"', gen) is not None
-      and re.search(r'ConfigOption\(key: "env\.MADEIRA_SELF_WRITE", [^\n]*defaultValue: "0", [^\n]*'
+check("the catalog documents env.MADEIRA_SELF_WRITE, its default, in the generator and its output",
+      re.search(r'"env\.MADEIRA_SELF_WRITE": \{[^}]*"default": "1"', gen) is not None
+      and re.search(r'ConfigOption\(key: "env\.MADEIRA_SELF_WRITE", [^\n]*defaultValue: "1", [^\n]*'
                     r'sources: \["build/ntdll-unix/virtual_ios\.c"\]\)', cat) is not None)
 bridge = (root / "app/Madeira/WineProcessBridge.m").read_text()
 check("the session end clears the switch", 'unsetenv("MADEIRA_SELF_WRITE");' in cut(bridge, "static void wine_session_end(void)\n{"))

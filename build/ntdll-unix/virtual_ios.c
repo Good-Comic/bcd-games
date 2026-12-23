@@ -34397,14 +34397,15 @@ NTSTATUS virtual_uninterrupted_write_memory( void *addr, const void *buffer, SIZ
  * 2 RW view, 4 temporarily writable. */
 static __thread struct { ULONG_PTR begin, end; } ios_self_write_grant;
 
-/* env.MADEIRA_SELF_WRITE = 1 turns this on (default off: a write into the program's own memory then goes to the server and is
- * refused, as it always was; Ubisoft Connect, a Dock session of a game that runs it, and Far Cry 3 and 4 say 1). Read at each write
- * into the program's own memory (they are few), so the value is the session's own. */
+/* env.MADEIRA_SELF_WRITE: unset, on for a 32-bit program and off for a 64-bit one (PORT-ONLY SAMP-SELF-WRITE: SA-MP and
+ * ASI mods patch their own code with WriteProcessMemory); set, only exactly "1" is on. Off, the write goes to the server and is
+ * refused. Read at each write into the program's own memory (they are few), so the value is the session's own. */
 static int ios_self_write_enabled(void)
 {
     const char *s = getenv( "MADEIRA_SELF_WRITE" );
 
-    return s && s[0] == '1' && !s[1];
+    if (!s) return ios_wow_base() != 0;
+    return s[0] == '1' && !s[1];
 }
 
 /* NtProtectVirtualMemory, after a successful change in this process. Only a later writable
@@ -45438,9 +45439,8 @@ NTSTATUS WINAPI NtReadVirtualMemory( HANDLE process, const void *addr, void *buf
  * LoadLibrary thread. Pseudo-processes share one address space, so the write is a copy to
  * (guest base of the target + guest address). Scoped to a caller named samp.exe and a target that is a
  * 32-bit pseudo-process (it has a guest base); everything else keeps the old server path. */
-int ios_caller_is_samp_exe( void )
+static int ios_image_is( const char *want )
 {
-    static const char want[] = "samp.exe";
     TEB *teb = NtCurrentTeb();
     RTL_USER_PROCESS_PARAMETERS *pp = teb && teb->Peb ? teb->Peb->ProcessParameters : NULL;
     const WCHAR *path;
@@ -45449,14 +45449,20 @@ int ios_caller_is_samp_exe( void )
     if (!pp || !(path = pp->ImagePathName.Buffer)) return 0;
     len = pp->ImagePathName.Length / sizeof(WCHAR);
     for (k = 0; k < len; k++) if (path[k] == '\\' || path[k] == '/') base = k + 1;
-    if (len - base != sizeof(want) - 1) return 0;
-    for (k = 0; k < sizeof(want) - 1; k++)
+    if (len - base != strlen( want )) return 0;
+    for (k = 0; want[k]; k++)
     {
         WCHAR ch = path[base + k];
         if (ch >= 'A' && ch <= 'Z') ch += 32;
         if (ch != (WCHAR)(unsigned char)want[k]) return 0;
     }
     return 1;
+}
+
+/* PORT-ONLY SAMP-CHECK: sampcheck.exe takes the same path as samp.exe, so its result describes what samp.exe gets. */
+int ios_caller_is_samp_exe( void )
+{
+    return ios_image_is( "samp.exe" ) || ios_image_is( "sampcheck.exe" );
 }
 
 static int ios_samp_remote_write( HANDLE process, void *addr, const void *buffer, SIZE_T size,

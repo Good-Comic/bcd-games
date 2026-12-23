@@ -60,6 +60,9 @@ Statuses: TODO, COPIED (awaiting test), PORT-ONLY (awaiting test), TESTED, SAME,
 | 17.2 | Log remote thread creation, resume and LoadLibrary result (MAP: samp-inject-diag) | PORT-ONLY (awaiting test) |
 | 17.3 | VirtualProtect with a read-only OldProtect pointer returns an error instead of faulting in the syscall (MAP: samp-readonly-oldprot) | PORT-ONLY (awaiting test) |
 | 17.4 | Hold samp.exe's resume until LoadLibrary ends; OldProtect check uses the host page (MAP: samp-resume-wait) | PORT-ONLY (awaiting test) |
+| 17.5 | 32-bit programs write their own code with WriteProcessMemory by default (MAP: samp-check-fixes) | PORT-ONLY (awaiting test) |
+| 17.6 | sampcheck.exe takes the samp.exe cross-process write path (MAP: samp-check-fixes) | PORT-ONLY (awaiting test) |
+| 17.7 | SuspendThread does not stop a running thread; GetThreadContext, hardware breakpoint fail (MAP: samp-check-fixes) | TODO |
 | 18 | Process lifetime monitoring | TODO |
 | 19 | Runtime optimizations | TODO |
 | 20 | Dedicated packaging | TODO |

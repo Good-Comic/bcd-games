@@ -942,9 +942,9 @@ OVERLAY = {
                         "program starts. Logged as [hook-zone].",
                 "sources": ["build/ntdll-unix/virtual_ios.c"]},
     # madeira-bcd self-write (build 652; Ubisoft Connect, Far Cry 4)
-    "env.MADEIRA_SELF_WRITE": {"category": "Memory & JIT pool", "kind": "bool", "default": "0",
+    "env.MADEIRA_SELF_WRITE": {"category": "Memory & JIT pool", "kind": "bool", "default": "1",
                 "title": "A program writes its own memory",
-                "note": "Default off (build 652). 1: a program's WriteProcessMemory into itself (the hooks Ubisoft Connect and Far Cry 4's "
+                "note": "Unset: on for 32-bit programs, off for 64-bit (build 652; SA-MP edition). 1: a program's WriteProcessMemory into itself (the hooks Ubisoft Connect and Far Cry 4's "
                         "FC64.dll install) is done by BCD, page by page as on Windows: a 32-bit program inside its own window, a 64-bit "
                         "program inside its DLLs and EXE or its hook zone (env.MADEIRA_X64_HOOK_ZONE). Otherwise every such write is "
                         "refused, and those programs end with 0xdeadc0de. Set by the Dock for a game that runs Ubisoft Connect and by the "
