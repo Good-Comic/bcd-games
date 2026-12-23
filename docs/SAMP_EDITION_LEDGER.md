@@ -32,6 +32,7 @@ Statuses: TODO, COPIED (awaiting test), PORT-ONLY (awaiting test), TESTED, SAME,
 | 11.2 | Stop building and bundling the DirectX Shader Compiler, dxcompiler-optin.dll (MAP: strip-dxcompiler) | PORT-ONLY (awaiting test) |
 | 11.3 | Remove Apple's Metal shader converter (Direct3D 12) from the packaged app (MAP: strip-msc) | PORT-ONLY (awaiting test) |
 | 11.4 | Remove the Direct3D 12 DLLs and test programs from the packaged app (MAP: strip-dx12-dlls) | PORT-ONLY (awaiting test) |
+| 11.5 | Remove wined3d, its d3d9 and opengl32 from the ARM64 set in the packaged app (MAP: strip-wined3d) | PORT-ONLY (awaiting test) |
 | 12 | Audio configuration | TODO |
 | 12.1 | Remove the General MIDI sound bank from the packaged app (MAP: strip-midi-bank) | PORT-ONLY (awaiting test) |
 | 13 | Input configuration | TODO |
