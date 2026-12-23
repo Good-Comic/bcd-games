@@ -7625,6 +7625,14 @@ jobs:
           MIN=$(plutil -extract MinimumOSVersion raw build-out/Madeira.xcarchive/Products/Applications/Madeira.app/Info.plist)
           python3 tools/check-availability-warnings.py --min "$MIN" build archive.log ntdll.log win32u.log
 
+      # PORT-ONLY STRIP-MSC: the converter is dlopen'd for Direct3D 12 only; the build still needs the tracked copy.
+      - name: SAMP - remove the Metal shader converter from the app  # PORT-ONLY STRIP-MSC
+        shell: bash  # PORT-ONLY STRIP-MSC
+        run: |  # PORT-ONLY STRIP-MSC
+          APP=build-out/Madeira.xcarchive/Products/Applications/Madeira.app  # PORT-ONLY STRIP-MSC
+          test -d "$APP"  # PORT-ONLY STRIP-MSC
+          rm -f "$APP/d3d12/libmetalirconverter.dylib"  # PORT-ONLY STRIP-MSC
+
       # PORT-ONLY SAMP-STRIP-GFX: nothing left over from a cache or an earlier step may reach the package.
       - name: SAMP - verify no OpenGL or Vulkan libraries in the app
         shell: bash

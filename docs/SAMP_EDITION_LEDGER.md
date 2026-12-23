@@ -26,6 +26,7 @@ Statuses: TODO, COPIED (awaiting test), PORT-ONLY (awaiting test), TESTED, SAME,
 | 11 | DXMT and graphics configuration | TODO |
 | 11.1 | Stop building and bundling OpenGL and Vulkan libraries (MAP: strip-gl-vulkan) | PORT-ONLY (awaiting test) |
 | 11.2 | Stop building and bundling the DirectX Shader Compiler, dxcompiler-optin.dll (MAP: strip-dxcompiler) | PORT-ONLY (awaiting test) |
+| 11.3 | Remove Apple's Metal shader converter (Direct3D 12) from the packaged app (MAP: strip-msc) | PORT-ONLY (awaiting test) |
 | 12 | Audio configuration | TODO |
 | 13 | Input configuration | TODO |
 | 14 | Networking configuration | TODO |
