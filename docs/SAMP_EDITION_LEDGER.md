@@ -27,8 +27,10 @@ Statuses: TODO, COPIED (awaiting test), PORT-ONLY (awaiting test), TESTED, SAME,
 | 8.4 | Remove the 64-bit Start menu test programs from the packaged app (MAP: strip-x64-tests) | PORT-ONLY (awaiting test) |
 | 8.5 | Stop building what the package no longer carries; verify the 32-bit DLL set (MAP: strip-build-steps) | PORT-ONLY (awaiting test) |
 | 8.6 | Stop building Dock host, BCD Host, system tests; stop fetching x64 VC++ runtime (MAP: strip-x64-extras) | PORT-ONLY (awaiting test) |
+| 8.7 | Remove ARM64 test programs, games and the HTML engine from the packaged app (MAP: strip-aa64-extras) | PORT-ONLY (awaiting test) |
 | 9 | Wine configuration | TODO |
 | 9.1 | Remove the x64 (ARM64EC) Wine set from the packaged app (MAP: strip-arm64ec) | PORT-ONLY (awaiting test) |
+| 9.2 | Stop building unused 32-bit Wine modules and programs (MAP: strip-i386) | PORT-ONLY (awaiting test) |
 | 10 | FEX configuration | TODO |
 | 11 | DXMT and graphics configuration | TODO |
 | 11.1 | Stop building and bundling OpenGL and Vulkan libraries (MAP: strip-gl-vulkan) | PORT-ONLY (awaiting test) |
@@ -36,6 +38,7 @@ Statuses: TODO, COPIED (awaiting test), PORT-ONLY (awaiting test), TESTED, SAME,
 | 11.3 | Remove Apple's Metal shader converter (Direct3D 12) from the packaged app (MAP: strip-msc) | PORT-ONLY (awaiting test) |
 | 11.4 | Remove the Direct3D 12 DLLs and test programs from the packaged app (MAP: strip-dx12-dlls) | PORT-ONLY (awaiting test) |
 | 11.5 | Remove wined3d, its d3d9 and opengl32 from the ARM64 set in the packaged app (MAP: strip-wined3d) | PORT-ONLY (awaiting test) |
+| 11.6 | Stop building d3d8to9, cnc-ddraw and the smoke tests (MAP: strip-opt-in-gfx) | PORT-ONLY (awaiting test) |
 | 12 | Audio configuration | TODO |
 | 12.1 | Remove the General MIDI sound bank from the packaged app (MAP: strip-midi-bank) | PORT-ONLY (awaiting test) |
 | 13 | Input configuration | TODO |

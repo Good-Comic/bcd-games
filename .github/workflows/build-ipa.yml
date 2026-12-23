@@ -4556,57 +4556,9 @@ jobs:
       # ddraw.dll, which stay the default: a game gets them only with env.MADEIRA_D3D8 = d3d9 / env.MADEIRA_DDRAW = cnc (BCDGraphicsRoutes.c).
       # Nothing that ships today may change: each step hashes the farm's Direct3D, DirectDraw, DXGI and winemetal DLLs before and after
       # and fails if one differs. A failure only warns: nothing is shipped and Wine's DLLs go out alone, as before.
-      - name: Build d3d8to9.dll (Direct3D 8 on Direct3D 9, i386)
-        continue-on-error: true
-        shell: bash
-        run: |
-          shipped() {
-            for f in app/Madeira/i386-windows/{d3d8,d3d9,d3d9shim,d3d9-emulated,d3d11,dxgi,d3d10core,winemetal,ddraw,wined3d,d3dx9_43}.dll; do
-              [ -f "$f" ] && shasum -a 256 "$f"
-            done
-            return 0
-          }
-          T="$(mktemp -d)"
-          shipped > "$T/before"
-          rc=0
-          bash tools/build-d3d8to9-dll.sh || rc=$?
-          shipped > "$T/after"
-          if ! cmp -s "$T/before" "$T/after"; then
-            echo "::error::a shipped Direct3D / DirectDraw / DXGI / winemetal DLL of the i386 farm changed while d3d8to9.dll was built:"
-            diff "$T/before" "$T/after" || true
-            exit 1
-          fi
-          exit "$rc"
-
-      - name: Build cnc-ddraw.dll (DirectDraw replacement, i386)
-        continue-on-error: true
-        shell: bash
-        run: |
-          shipped() {
-            for f in app/Madeira/i386-windows/{d3d8,d3d9,d3d9shim,d3d9-emulated,d3d11,dxgi,d3d10core,winemetal,ddraw,wined3d,d3dx9_43}.dll; do
-              [ -f "$f" ] && shasum -a 256 "$f"
-            done
-            return 0
-          }
-          T="$(mktemp -d)"
-          shipped > "$T/before"
-          rc=0
-          bash tools/build-cnc-ddraw-dll.sh || rc=$?
-          shipped > "$T/after"
-          if ! cmp -s "$T/before" "$T/after"; then
-            echo "::error::a shipped Direct3D / DirectDraw / DXGI / winemetal DLL of the i386 farm changed while cnc-ddraw.dll was built:"
-            diff "$T/before" "$T/after" || true
-            exit 1
-          fi
-          exit "$rc"
-
       # madeira-bcd FORK-ONLY (owner's decision, 2026-10-11): never part of a pull request to
       # upstream. The D3D9 (i386, into the farm above, after its cache is saved) and D3D11
       # (x86-64) smoke tests the home screen's "Test programs" start (bcd-smoke/).
-      - name: Build the fork-only smoke tests (bcd-smoke)
-        if: env.MINGW_OK == '1'
-        run: bash bcd-smoke/build.sh
-
       # BCD Host (bcd-host/, BCD's own, Epic Games milestone 2): bcdhost.exe, a ~17 KB x86-64 program with
       # kernel32 only that the app starts for an Epic game it starts signed in. A build output staged in
       # arm64ec-windows (gitignored); without it a signed-in start is not offered and every game starts as
@@ -6872,6 +6824,7 @@ jobs:
           rm -f "$APP/fonts-ja/NotoSansJP-Regular.otf"  # PORT-ONLY STRIP-JAFONT
           rm -f "$APP/arm64ec-windows/controller-test-x64.exe" "$APP/arm64ec-windows/d3d9-cube-x64.exe" "$APP/arm64ec-windows/d3d10-cube-x64.exe" "$APP/arm64ec-windows/d3d11-cube-x64.exe" "$APP/arm64ec-windows/frametime-test-x64.exe" "$APP/arm64ec-windows/gl-test-x64.exe" "$APP/arm64ec-windows/input-test-x64.exe" "$APP/arm64ec-windows/midi-test-x64.exe" "$APP/arm64ec-windows/resolution-test-x64.exe" "$APP/arm64ec-windows/sound-test-x64.exe" "$APP/arm64ec-windows/video-test-x64.exe" "$APP/arm64ec-windows/vulkan-test-x64.exe"  # PORT-ONLY STRIP-X64TESTS
           rm -f "$APP/aarch64-windows/wined3d.dll" "$APP/aarch64-windows/d3d9.dll" "$APP/aarch64-windows/opengl32.dll"  # PORT-ONLY STRIP-WINED3D
+          rm -f "$APP/aarch64-windows/child-test.exe" "$APP/aarch64-windows/proc-test.exe" "$APP/aarch64-windows/texquad.exe" "$APP/aarch64-windows/triangle.exe" "$APP/aarch64-windows/winhttp-test.exe" "$APP/aarch64-windows/winemine.exe" "$APP/aarch64-windows/clock.exe" "$APP/aarch64-windows/mshtml.dll" "$APP/aarch64-windows/jscript.dll" "$APP/aarch64-windows/iexplore.exe"  # PORT-ONLY STRIP-AA64EXTRAS
 
       # PORT-ONLY SAMP-STRIP-GFX: nothing left over from a cache or an earlier step may reach the package.
       - name: SAMP - verify no OpenGL or Vulkan libraries in the app
