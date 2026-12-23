@@ -388,12 +388,6 @@
 		A1000246 /* TouchControlPresets.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000246 /* TouchControlPresets.swift */; };
 		A1000BD0 /* BCDTouchCore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000BD0 /* BCDTouchCore.swift */; };
 		A1F56018 /* BCDExplain.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2F56018 /* BCDExplain.swift */; };
-		A1F56017 /* BCDAmazon/BCDAmazonViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2F56017 /* BCDAmazon/BCDAmazonViews.swift */; };
-		A1F56016 /* BCDAmazon/BCDLiveStoreAmazon.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2F56016 /* BCDAmazon/BCDLiveStoreAmazon.swift */; };
-		A1F56015 /* SwiftAmazon/AmazonLibrary.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2F56015 /* SwiftAmazon/AmazonLibrary.swift */; };
-		A1F56014 /* SwiftAmazon/AmazonAPI.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2F56014 /* SwiftAmazon/AmazonAPI.swift */; };
-		A1F56013 /* SwiftAmazon/AmazonAuth.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2F56013 /* SwiftAmazon/AmazonAuth.swift */; };
-		A1F56012 /* SwiftAmazon/AmazonManifest.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2F56012 /* SwiftAmazon/AmazonManifest.swift */; };
 		A1F5600F /* BCDFloatingStick.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2F5600F /* BCDFloatingStick.swift */; };
 		A1000BD1 /* BCDTouchControls.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000BD1 /* BCDTouchControls.swift */; };
 		A1000BD2 /* BCDTouchLayouts.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000BD2 /* BCDTouchLayouts.swift */; };
@@ -932,12 +926,6 @@
 		A2000246 /* TouchControlPresets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TouchControlPresets.swift; sourceTree = "<group>"; };
 		A2000BD0 /* BCDTouchCore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BCDTouchCore.swift; sourceTree = "<group>"; };
 		A2F56018 /* BCDExplain.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BCDExplain.swift; sourceTree = "<group>"; };
-		A2F56017 /* BCDAmazon/BCDAmazonViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "BCDAmazon/BCDAmazonViews.swift"; sourceTree = "<group>"; };
-		A2F56016 /* BCDAmazon/BCDLiveStoreAmazon.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "BCDAmazon/BCDLiveStoreAmazon.swift"; sourceTree = "<group>"; };
-		A2F56015 /* SwiftAmazon/AmazonLibrary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SwiftAmazon/AmazonLibrary.swift"; sourceTree = "<group>"; };
-		A2F56014 /* SwiftAmazon/AmazonAPI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SwiftAmazon/AmazonAPI.swift"; sourceTree = "<group>"; };
-		A2F56013 /* SwiftAmazon/AmazonAuth.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SwiftAmazon/AmazonAuth.swift"; sourceTree = "<group>"; };
-		A2F56012 /* SwiftAmazon/AmazonManifest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SwiftAmazon/AmazonManifest.swift"; sourceTree = "<group>"; };
 		A2F5600F /* BCDFloatingStick.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BCDFloatingStick.swift; sourceTree = "<group>"; };
 		A2000BD1 /* BCDTouchControls.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BCDTouchControls.swift; sourceTree = "<group>"; };
 		A2000BD2 /* BCDTouchLayouts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BCDTouchLayouts.swift; sourceTree = "<group>"; };
@@ -1356,12 +1344,6 @@
 				A2000246 /* TouchControlPresets.swift */,
 				A2000BD0 /* BCDTouchCore.swift */,
 				A2F56018 /* BCDExplain.swift */,
-				A2F56017 /* BCDAmazon/BCDAmazonViews.swift */,
-				A2F56016 /* BCDAmazon/BCDLiveStoreAmazon.swift */,
-				A2F56015 /* SwiftAmazon/AmazonLibrary.swift */,
-				A2F56014 /* SwiftAmazon/AmazonAPI.swift */,
-				A2F56013 /* SwiftAmazon/AmazonAuth.swift */,
-				A2F56012 /* SwiftAmazon/AmazonManifest.swift */,
 				A2F5600F /* BCDFloatingStick.swift */,
 				A2000BD1 /* BCDTouchControls.swift */,
 				A2000BD2 /* BCDTouchLayouts.swift */,
@@ -2063,12 +2045,6 @@
 				A1000246 /* TouchControlPresets.swift in Sources */,
 				A1000BD0 /* BCDTouchCore.swift in Sources */,
 				A1F56018 /* BCDExplain.swift in Sources */,
-				A1F56017 /* BCDAmazon/BCDAmazonViews.swift in Sources */,
-				A1F56016 /* BCDAmazon/BCDLiveStoreAmazon.swift in Sources */,
-				A1F56015 /* SwiftAmazon/AmazonLibrary.swift in Sources */,
-				A1F56014 /* SwiftAmazon/AmazonAPI.swift in Sources */,
-				A1F56013 /* SwiftAmazon/AmazonAuth.swift in Sources */,
-				A1F56012 /* SwiftAmazon/AmazonManifest.swift in Sources */,
 				A1F5600F /* BCDFloatingStick.swift in Sources */,
 				A1000BD1 /* BCDTouchControls.swift in Sources */,
 				A1000BD2 /* BCDTouchLayouts.swift in Sources */,

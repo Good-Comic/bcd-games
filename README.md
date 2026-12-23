@@ -297,7 +297,7 @@ carries fixes by [Dragooon](https://github.com/Dragooon), [spenstars1](https://g
 
 **Porthole** ([tylerkaska112/Porthole](https://github.com/tylerkaska112/Porthole)), another fork of Madeira, by The Porthole
 authors: BCD carries their code for frame generation with Lossless Scaling, live MetalFX upscaling, floating sticks and touch
-layouts, the Amazon Games store and more, listed file by file in THIRD-PARTY-NOTICES.md.
+layouts and more, listed file by file in THIRD-PARTY-NOTICES.md.
 
 **Contributors to BCD:** [mckenna654](https://github.com/mckenna654), [Pardoxum](https://github.com/Pardoxum),
 [le0-VV](https://github.com/le0-VV), [rtmtree](https://github.com/rtmtree), [vancez](https://github.com/vancez),

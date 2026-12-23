@@ -67,7 +67,7 @@ import UniformTypeIdentifiers
             // An installed Epic game is the library entry its install made (BCDLiveStoreEpic).
             if let id = BCDLiveStore.shared.epicEntryID(game.id) { return library.entries.first { $0.id == id } }
             // An installed itch.io game, and one of the experimental EA store, is the library entry its install made (BCDLiveStoreItch, BCDLiveStoreEA).
-            if let id = BCDLiveStore.shared.itchEntryID(game.id) ?? BCDLiveStore.shared.eaEntryID(game.id) ?? BCDLiveStore.shared.amazonEntryID(game.id) {
+            if let id = BCDLiveStore.shared.itchEntryID(game.id) ?? BCDLiveStore.shared.eaEntryID(game.id) {
                 return library.entries.first { $0.id == id }
             }
             guard game.store == .local else { return nil }
@@ -138,7 +138,7 @@ import UniformTypeIdentifiers
         d.readiness = BCDReadinessLive.shared.note(for: entry) { [weak self] in self?.onChange?() }   // round 604: what the game's programs import that this device lacks
         // GOG's runtimes the game's build names that BCD does not install yet.
         d.storeNote = BCDLiveStore.shared.gogNote(game.id) ?? BCDLiveStore.shared.epicNote(game.id)
-            ?? BCDLiveStore.shared.itchNote(game.id) ?? BCDLiveStore.shared.eaNote(game.id) ?? BCDLiveStore.shared.amazonNote(game.id)
+            ?? BCDLiveStore.shared.itchNote(game.id) ?? BCDLiveStore.shared.eaNote(game.id)
         // The sections only while Options is open: nothing is built for what is not on screen.
         if settings {
             d.groups = [display(entry, profile), direct3D(entry, profile), compatibility(entry), controls(entry, profile), gyro(entry)]
@@ -156,7 +156,7 @@ import UniformTypeIdentifiers
             if !desktop { d.groups.append(helpGroup(game, entry)) }   // round 604: BCDGamePageLiveHelp.swift (debug run, game feedback, launch check)
             if !desktop { d.groups.append(libraryGroup(entry, gog: game.store == .gog || game.store == .epic)) }
             // An itch.io or EA game's name and pictures are the store's too: its Library group is GOG's and Epic's (no Name or Find on Steam row).
-            if !desktop, game.store == .itch || game.store == .ea || game.store == .amazon,
+            if !desktop, game.store == .itch || game.store == .ea,
                let at = d.groups.lastIndex(where: { $0.id == "library" }) { d.groups[at] = libraryGroup(entry, gog: true) }
             if !desktop, let location = locationGroup(game, entry) { d.groups.append(location) }   // external drives: where the game is, Move to
         }
@@ -177,7 +177,7 @@ import UniformTypeIdentifiers
                 d.canRepair = BCDGOG.enabled && BCDGOG.shared.signedIn && !d.updating
             }
             storeCloudDetails(game, entry, into: &d)   // build 632: another store's cloud saves (off until the player turns them on)
-        } else if game.store == .itch || game.store == .ea || game.store == .amazon {   // madeira-bcd (Porthole port, item 13): Amazon's too
+        } else if game.store == .itch || game.store == .ea {
             // The same for an itch.io or EA game (BCDLiveStoreItch, BCDLiveStoreEA). The EA store checks every installed file against EA's
             // current build (Check files); GOG's Repair is above (build 632), Epic and itch.io have no such check.
             d.removal = .uninstall(frees: entry.folderBytes ?? game.size)
@@ -1547,7 +1547,6 @@ import UniformTypeIdentifiers
             storeCloudChanges,   // build 632: a sync of another store's cloud saves moved on
             BCDLiveStore.shared.itchDetailChanges,
             BCDLiveStore.shared.eaDetailChanges,
-            BCDLiveStore.shared.amazonDetailChanges,
             GameMover.shared.$moving.dropFirst().map { _ in () }.eraseToAnyPublisher(),   // Location › Move to
             ExternalDrives.shared.$mounted.dropFirst().map { _ in () }.eraseToAnyPublisher(),
         ]

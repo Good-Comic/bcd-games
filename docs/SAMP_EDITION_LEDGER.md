@@ -32,6 +32,7 @@ Statuses: TODO, COPIED (awaiting test), PORT-ONLY (awaiting test), TESTED, SAME,
 | 8.5 | Stop building what the package no longer carries; verify the 32-bit DLL set (MAP: strip-build-steps) | PORT-ONLY (awaiting test) |
 | 8.6 | Stop building Dock host, BCD Host, system tests; stop fetching x64 VC++ runtime (MAP: strip-x64-extras) | PORT-ONLY (awaiting test) |
 | 8.7 | Remove ARM64 test programs, games and the HTML engine from the packaged app (MAP: strip-aa64-extras) | PORT-ONLY (awaiting test) |
+| 8.8 | Remove the Amazon Games store from the app (MAP: strip-amazon) | PORT-ONLY (awaiting test) |
 | 9 | Wine configuration | TODO |
 | 9.1 | Remove the x64 (ARM64EC) Wine set from the packaged app (MAP: strip-arm64ec) | PORT-ONLY (awaiting test) |
 | 9.2 | Stop building unused 32-bit Wine modules and programs (MAP: strip-i386). Wine part built on Linux, DXMT skipped | PORT-ONLY (awaiting test) |

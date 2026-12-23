@@ -4380,13 +4380,6 @@ jobs:
         continue-on-error: true
         run: python3 tests/host/check-bcd-explain.py
 
-      # madeira-bcd (Porthole port, item 13): the experimental Amazon Games store (Settings › Accounts; env.BCD_AMAZON, off by default):
-      # the signed build manifest, the entitlements, fuel.json, the sign-in's address; off, every hook returns at its first test.
-      - name: Check the experimental Amazon Games store
-        if: ${{ !inputs.skip_checks }}
-        continue-on-error: true
-        run: python3 tests/host/check-amazon.py
-
       - name: Patch winemetal VideoToolbox frame interpolation (experiment, opt-in)
         run: python3 tools/patch-winemetal-vt-interp.py
 
