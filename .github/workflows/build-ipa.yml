@@ -7602,6 +7602,7 @@ jobs:
           test -d "$APP"  # PORT-ONLY STRIP-MSC
           rm -f "$APP/d3d12/libmetalirconverter.dylib"  # PORT-ONLY STRIP-MSC
           rm -f "$APP"/*-windows/d3d12.dll "$APP"/*-windows/d3d12core.dll "$APP"/*-windows/madeira_d3d12.dll "$APP"/*-windows/d3d12-*.exe  # PORT-ONLY STRIP-DX12
+          rm -f "$APP/soundfont/TimGM6mb.sf2"  # PORT-ONLY STRIP-MIDI
 
       # PORT-ONLY SAMP-STRIP-GFX: nothing left over from a cache or an earlier step may reach the package.
       - name: SAMP - verify no OpenGL or Vulkan libraries in the app
