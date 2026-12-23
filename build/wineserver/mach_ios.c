@@ -737,8 +737,38 @@ static uint64_t ios_wow_cpu_context( struct thread *thread, uint64_t *cpu_out )
     return (cpu + IOS_WOW_CPURESERVED_SZ + 3) & ~(uint64_t)3;   /* TYPE_ALIGNMENT(I386_CONTEXT) */
 }
 
+/* PORT-ONLY wow-jit-context: registers of a thread halted inside a translated 32-bit block.
+ * While FEX runs 32-bit code the CPU area is stale and the live values are in host
+ * registers: x28 = CpuStateFrame, x4 x7 x5 x6 x8 x9 x10 x11 = eax ecx edx ebx esp ebp
+ * esi edi (FEX Arm64Emitter.cpp, x32::SRA). The first word of the frame is the current
+ * block's header; a host pc outside that block (dispatcher, helper, host code) is
+ * refused. Eip is the block's entry, not the exact instruction; EFlags is not rebuilt.
+ * Patches the I386_CONTEXT image c and returns 1. */
+static int ios_wow_jit_regs( unsigned char *c, uint64_t pc, const uint64_t *x )
+{
+    uint64_t block = 0, tail[2];   /* JITCodeTail: Size, RIP */
+    uint32_t tail_off = 0;
+
+    if (!x[28] || (x[28] & 7) || !ios_safe_read( x[28], &block, 8 ) || !block || pc < block) return 0;
+    if (!ios_safe_read( block, &tail_off, 4 ) || !ios_safe_read( block + tail_off, tail, sizeof(tail) ))
+        return 0;
+    if (pc - block >= tail[0] || tail[0] > 0x1000000 || !tail[1] || (tail[1] >> 32)) return 0;
+
+    IOS_X86_U32( c, IOS_X86_EIP ) = tail[1];
+    IOS_X86_U32( c, IOS_X86_EAX ) = x[4];
+    IOS_X86_U32( c, IOS_X86_ECX ) = x[7];
+    IOS_X86_U32( c, IOS_X86_EDX ) = x[5];
+    IOS_X86_U32( c, IOS_X86_EBX ) = x[6];
+    IOS_X86_U32( c, IOS_X86_ESP ) = x[8];
+    IOS_X86_U32( c, IOS_X86_EBP ) = x[9];
+    IOS_X86_U32( c, IOS_X86_ESI ) = x[10];
+    IOS_X86_U32( c, IOS_X86_EDI ) = x[11];
+    return 1;
+}
+
 /* Called with the target halted, from ios_fill_thread_context(). */
-static void ios_wow_capture( struct thread *thread, uint64_t sp, struct context_data *wow )
+static void ios_wow_capture( struct thread *thread, uint64_t sp, uint64_t pc, const uint64_t *x,
+                             struct context_data *wow )
 {
     unsigned char c[IOS_X86_CTXLEN];
     uint64_t frame = ios_wow_syscall_frame( thread, sp ), ctx;
@@ -747,11 +777,15 @@ static void ios_wow_capture( struct thread *thread, uint64_t sp, struct context_
     thread->ios_ctx_seq   = ios_wow_frame_seq( frame );
     if (!wow) return;
     wow->machine = IMAGE_FILE_MACHINE_I386;
-    if (!frame || !(ctx = ios_wow_cpu_context( thread, NULL )) || !ios_safe_read( ctx, c, sizeof(c) ))
-        return;   /* running 32-bit code: the CPU area is not current, report nothing */
+    if (!(ctx = ios_wow_cpu_context( thread, NULL )) || !ios_safe_read( ctx, c, sizeof(c) )) return;
 
-    wow->flags |= SERVER_CTX_CONTROL | SERVER_CTX_INTEGER | SERVER_CTX_SEGMENTS |
-                  SERVER_CTX_FLOATING_POINT | SERVER_CTX_DEBUG_REGISTERS | SERVER_CTX_EXTENDED_REGISTERS;
+    if (frame)
+        wow->flags |= SERVER_CTX_CONTROL | SERVER_CTX_INTEGER | SERVER_CTX_SEGMENTS |
+                      SERVER_CTX_FLOATING_POINT | SERVER_CTX_DEBUG_REGISTERS | SERVER_CTX_EXTENDED_REGISTERS;
+    else if (ios_wow_jit_regs( c, pc, x ))   /* running 32-bit code */
+        wow->flags |= SERVER_CTX_CONTROL | SERVER_CTX_INTEGER | SERVER_CTX_SEGMENTS;
+    else
+        return;   /* not in a translated block: the CPU area is not current, report nothing */
     wow->ctl.i386_regs.ebp    = IOS_X86_U32( c, IOS_X86_EBP );
     wow->ctl.i386_regs.esp    = IOS_X86_U32( c, IOS_X86_ESP );
     wow->ctl.i386_regs.eip    = IOS_X86_U32( c, IOS_X86_EIP );
@@ -1082,7 +1116,7 @@ int ios_fill_thread_context( struct thread *thread,
 
     /* --- WoW64 (i386) process: 32-bit context from its CPU area --- */
     if (have_native && ios_process_is_wow64( thread->process ))
-        ios_wow_capture( thread, arm.__sp, wow );
+        ios_wow_capture( thread, arm.__sp, arm.__pc, (const uint64_t *)arm.__x, wow );
     /* --- guest x86-64 context from TEB->ChpeV2CpuAreaInfo->ContextAmd64 --- */
     else if (wow)
     {

@@ -49,7 +49,7 @@ with tempfile.TemporaryDirectory() as t:
 print("PASS: I386_CONTEXT offsets match the winnt.h layout")
 
 fill = function(src, "int ios_fill_thread_context(")
-assert "if (have_native && ios_process_is_wow64( thread->process ))\n        ios_wow_capture( thread, arm.__sp, wow );\n" \
+assert "if (have_native && ios_process_is_wow64( thread->process ))\n        ios_wow_capture( thread, arm.__sp, arm.__pc, (const uint64_t *)arm.__x, wow );\n" \
        "    /* --- guest x86-64 context from TEB->ChpeV2CpuAreaInfo->ContextAmd64 --- */\n    else if (wow)" in fill
 apply_ = function(src, "int ios_apply_resume_context(")
 assert apply_.index("if (!ios_process_is_wow64( thread->process )) return 0;") < apply_.index("thread_suspend( port )")
@@ -60,3 +60,47 @@ assert "if (i != 18) *(uint64_t *)(f + i * 8)" in apply_
 assert "thread_resume( port );" in apply_[apply_.index("done:"):]
 assert "fprintf" not in apply_ and "malloc" not in apply_, "nothing that locks stdio or allocates while the target is halted"
 print("PASS: i386-only capture and apply; frame and fingerprint re-checked while halted; x18 kept; no stdio while halted")
+
+# wow-jit-context: registers from a translated block, against a fake memory
+jit = r"""
+#include <stdint.h>
+#include <string.h>
+static unsigned char mem[0x200];
+static int ios_safe_read( uint64_t a, void *b, unsigned int n )
+{
+    if (a < 0x1000 || a + n > 0x1000 + sizeof(mem)) return 0;
+    memcpy( b, mem + (a - 0x1000), n );
+    return 1;
+}
+"""
+jit += "".join(f"#define {k} {v}\n" for k, v in offs.items())
+jit += re.search(r"#define IOS_X86_U32\(c, off\).*\n", src).group(0)
+jit += function(src, "static int ios_wow_jit_regs(")
+jit += r"""
+int main(void)
+{
+    unsigned char c[IOS_X86_CTXLEN] = {0};
+    uint64_t x[29] = {0}, block = 0x1100, size = 0x40, rip = 0x401000, i;
+    uint32_t tail = 0x40;
+    static const int off[8] = { IOS_X86_EAX, IOS_X86_ECX, IOS_X86_EDX, IOS_X86_EBX,
+                                IOS_X86_ESP, IOS_X86_EBP, IOS_X86_ESI, IOS_X86_EDI };
+    static const int reg[8] = { 4, 7, 5, 6, 8, 9, 10, 11 };
+    memcpy( mem, &block, 8 );                  /* frame at 0x1000 */
+    memcpy( mem + 0x100, &tail, 4 );           /* block header */
+    memcpy( mem + 0x140, &size, 8 );
+    memcpy( mem + 0x148, &rip, 8 );
+    x[28] = 0x1000;
+    for (i = 0; i < 8; i++) x[reg[i]] = 0xffffffff00000000ull + i + 1;
+    if (ios_wow_jit_regs( c, block - 4, x ) || ios_wow_jit_regs( c, block + size, x )) return 1;
+    if (IOS_X86_U32( c, IOS_X86_EIP )) return 2;
+    if (!ios_wow_jit_regs( c, block + 8, x ) || IOS_X86_U32( c, IOS_X86_EIP ) != 0x401000) return 3;
+    for (i = 0; i < 8; i++) if (IOS_X86_U32( c, off[i] ) != i + 1) return 4;
+    x[28] = 0;
+    return ios_wow_jit_regs( c, block + 8, x ) ? 5 : 0;
+}
+"""
+with tempfile.TemporaryDirectory() as t:
+    c = Path(t) / "jit.c"; c.write_text(jit)
+    subprocess.run(["cc", "-std=gnu11", "-Wall", "-Werror", str(c), "-o", str(Path(t) / "jit")], check=True)
+    subprocess.run([str(Path(t) / "jit")], check=True)
+print("PASS: translated-block registers are read; a pc outside the block is refused")
