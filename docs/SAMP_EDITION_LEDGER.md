@@ -8,6 +8,7 @@ Statuses: TODO, COPIED (awaiting test), PORT-ONLY (awaiting test), TESTED, SAME,
 |---|---|---|
 | 1 | Repository and branch setup (MAP: repo-setup) | TESTED |
 | 2 | Build environment audit. CI is GitHub Actions; no macOS/Xcode in the agent container | TODO |
+| 2.1 | Runner label is a dispatch input, default rig-rig-ios; token read-only (MAP: rig-runner) | PORT-ONLY (awaiting test) |
 | 3 | IPA build pipeline audit. Inputs, submodules, run history done (MAP: ci-gate-and-runner); 944 steps not all audited | TODO |
 | 4 | IPA dependency repairs | TODO |
 | 4.1 | Workflow repository gate accepts lompom/bcd (MAP: ci-gate-and-runner). Job started: run 51212137909 | TESTED |
