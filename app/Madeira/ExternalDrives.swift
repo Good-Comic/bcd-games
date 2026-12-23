@@ -398,7 +398,6 @@ final class ExternalDrives: ObservableObject {
         unlink(folder)
         mounted.removeValue(forKey: id)?.stopAccessingSecurityScopedResource()
         SteamOwnedLibrary.shared.forgetTargets(onDrive: folder.name)   // BCD: downloads meant for this drive
-        BCDEpic.forgetTargets(onDrive: folder.name)   // 2026-11-20: Epic's too
         publishOpened()
         refreshSteam()
         Task { @MainActor in SteamGamesModel.shared.refresh() }

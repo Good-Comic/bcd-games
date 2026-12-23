@@ -35,6 +35,7 @@ Statuses: TODO, COPIED (awaiting test), PORT-ONLY (awaiting test), TESTED, SAME,
 | 8.8 | Remove the Amazon Games store from the app (MAP: strip-amazon) | PORT-ONLY (awaiting test) |
 | 8.9 | Remove the itch.io store from the app; archive readers kept for mod import (MAP: strip-itch) | PORT-ONLY (awaiting test) |
 | 8.10 | Remove the EA store from the app (MAP: strip-ea) | PORT-ONLY (awaiting test) |
+| 8.11 | Remove the Epic Games and GOG stores; remove 7 leftover `ea()` calls from 8.10. Steam kept (MAP: strip-epic-gog) | PORT-ONLY (awaiting test) |
 | 9 | Wine configuration | TODO |
 | 9.1 | Remove the x64 (ARM64EC) Wine set from the packaged app (MAP: strip-arm64ec) | PORT-ONLY (awaiting test) |
 | 9.2 | Stop building unused 32-bit Wine modules and programs (MAP: strip-i386). Wine part built on Linux, DXMT skipped | PORT-ONLY (awaiting test) |

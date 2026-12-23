@@ -415,71 +415,6 @@ jobs:
         continue-on-error: true
         run: python3 tests/host/check-content-engine.py --require-swift
 
-      # GOG in BCD, milestone 1 (app/Madeira/BCDGOG/): sign-in without a token in any log, the
-      # library and its pictures, builds and manifests into a plan, install into C:\GOG Games
-      # end to end, the play task as a library entry. Synthetic replies only: GOG is never contacted.
-      - name: Check GOG
-        if: ${{ !inputs.skip_checks }}
-        continue-on-error: true
-        run: python3 tests/host/check-gog.py --require-swift
-
-      # GOG's install script (build 632; app/Madeira/BCDGOG/GOGInstallScript.swift, BCDGOGRegistry.swift): its registry values written into
-      # the prefix before the start of a game BCD installed with it in mind (env.BCD_GOG_SCRIPT), the script and the support folder's
-      # app/ files in the plan, a game installed before untouched. Synthetic data only.
-      - name: Check GOG's install script
-        if: ${{ !inputs.skip_checks }}
-        continue-on-error: true
-        run: python3 tests/host/check-gog-script.py --require-swift
-
-      # GOG's redistributables (build 632; app/Madeira/BCDGOG/GOGSetup.swift, BCDGOGContent.swift): the repository, which installers run and which are
-      # left out, their files in the plan under the open link, the installers in the services batch once per prefix, a game installed before
-      # untouched. Synthetic data only.
-      - name: Check GOG's redistributables
-        if: ${{ !inputs.skip_checks }}
-        continue-on-error: true
-        run: python3 tests/host/check-gog-setup.py --require-swift
-
-      # GOG's owned DLC, updates and repair (build 632; app/Madeira/BCDGOG/BCDGOGUpdate.swift, BCDGOGContent.swift): the DLC's depots in the plan,
-      # Update and Repair planning only the files that change (or are wrong), the files put into the game's folder one rename each, the
-      # update check recording what it found. Synthetic data only.
-      - name: Check GOG's DLC, updates and repair
-        if: ${{ !inputs.skip_checks }}
-        continue-on-error: true
-        run: python3 tests/host/check-gog-update.py --require-swift
-
-      # madeira-bcd (GOG Galaxy features, per game and off by default: env.BCD_GOG_GALAXY; Playport's Galaxy service as Madeira's branch playport/gog
-      # carries it, on BCD's own GOG sign-in): the Playport files' licence and credit, off unless the game's switch is on (nothing opened, GOG asked
-      # nothing), the install records unchanged, nothing private in the log; Playport's own 15 Galaxy tests on BCD's copy and BCD's parts, compiled.
-      - name: Check GOG Galaxy features
-        if: ${{ !inputs.skip_checks }}
-        continue-on-error: true
-        run: python3 tests/host/check-gog-galaxy.py --require-swift
-
-      # GOG's generation 1 (build 663; app/Madeira/BCDGOG/BCDGOGContentV1.swift): a game with no public generation-2 build (Return to
-      # Castle Wolfenstein) read from its repository and depot manifests, each file a Range of its product's main.bin; generation 2 and
-      # the engine's other requests as before (a generation-2 plan's identity and saved form pinned). GOG's public replies as fixtures;
-      # GOG is never contacted.
-      - name: Check GOG generation 1
-        if: ${{ !inputs.skip_checks }}
-        continue-on-error: true
-        run: python3 tests/host/check-gog-gen1.py --require-swift
-
-      # Epic Games in BCD, milestone 0 (app/Madeira/BCDEpic/): sign-in on Epic's own page, the owned
-      # games and their pictures, the Keychain-only token rule, the masks on every [epic-*] log line,
-      # the tokens sent to Epic's hosts only, the preview build. Synthetic replies only: Epic is never contacted.
-      - name: Check Epic Games
-        if: ${{ !inputs.skip_checks }}
-        continue-on-error: true
-        run: python3 tests/host/check-epic.py --require-swift --require-preview
-
-      # Epic's cloud saves (build 632; app/Madeira/BCDEpic/EpicFormats.swift, EpicCloudSaves.swift, BCDEpicCloudCore.swift, BCDEpicCloud.swift): off until the
-      # player turns them on for a game; the snapshot formats and sync decision (upstream's two files), the save service through BCD's session, the record
-      # store, the page's state, a whole sync in memory. Synthetic data only: Epic is never contacted.
-      - name: Check Epic's cloud saves
-        if: ${{ !inputs.skip_checks }}
-        continue-on-error: true
-        run: python3 tests/host/check-epic-cloud.py --require-swift
-
       # BCD Host (bcd-host/): the helper that starts an Epic game signed in, inside Wine (milestone 2). Its
       # request reader under AddressSanitizer and a fuzz, the report's bounds; with llvm-mingw also the PE itself
       # (x86-64, GUI, relocatable, kernel32 only, no secret text). Without the toolchain only the host part runs.
@@ -3074,13 +3009,6 @@ jobs:
         if: ${{ !inputs.skip_checks }}
         continue-on-error: true
         run: python3 tests/host/check-wow64win-atoms.py
-
-      # madeira-bcd (round 2026-10-24): env.BCD_EPIC_HOST_START = 1 (opt-in): an Epic game's signed-in start keeps BCD Host as its first program
-      # (builds 590-597 set it and applyEnvironment's second configureLaunch put the game's own program back: the host never ran).
-      - name: Check the opt-in Epic host start
-        if: ${{ !inputs.skip_checks }}
-        continue-on-error: true
-        run: python3 tests/host/check-epic-host-hold.py
 
       # madeira-bcd (round 578): the runtime names a texture view Metal would refuse ([mip0-view]; Miles Morales'
       # level-1 UAV on a MipLevels 0 texture, builds 574/576); the fix itself is mip0-full = 1.

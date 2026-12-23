@@ -68,8 +68,6 @@ struct BCDSteamSignInSheet: View {
 @MainActor final class BCDAccountsLive: BCDAccountsBackend {
     @Published private(set) var steam = BCDSteamAccount()
     @Published private(set) var signInProgress = BCDSteamSignIn()
-    @Published private(set) var gogAccount = BCDAccount(store: .gog, name: nil, available: false)
-    @Published private(set) var epicAccount = BCDAccount(store: .epic, name: nil, available: false)
     private var watching: Set<AnyCancellable> = []
 
     init() {
@@ -77,8 +75,6 @@ struct BCDSteamSignInSheet: View {
             SteamSignInModel.shared.objectWillChange.map { _ in () }.eraseToAnyPublisher(),
             SteamCloudSetting.shared.objectWillChange.map { _ in () }.eraseToAnyPublisher(),
             NotificationCenter.default.publisher(for: SteamSignIn.didChange).map { _ in () }.eraseToAnyPublisher(),
-            BCDGOG.shared.objectWillChange.map { _ in () }.eraseToAnyPublisher(),
-            BCDEpic.shared.objectWillChange.map { _ in () }.eraseToAnyPublisher(),
         ]
         // objectWillChange fires before the value changes: read on the next turn of the main queue.
         Publishers.MergeMany(changes).receive(on: DispatchQueue.main)
@@ -106,10 +102,6 @@ struct BCDSteamSignInSheet: View {
         let progress = BCDSteamSignIn(busy: model.signInBusy, steamGuard: model.guardPrompt.map(Self.steamGuard),
                                       qrImage: model.qrImage, qrLink: model.qrLink, error: model.signInError)
         if progress != signInProgress { signInProgress = progress }
-        let gog = BCDLiveStore.shared.gogAccount()
-        if gog != gogAccount { gogAccount = gog }
-        let epic = BCDLiveStore.shared.epicAccount()
-        if epic != epicAccount { epicAccount = epic }
     }
 
     private static func steamGuard(_ prompt: SteamGuardPrompt) -> BCDSteamGuard {
@@ -154,12 +146,4 @@ struct BCDSteamSignInSheet: View {
         read()
     }
     func runSetup() { OnboardingModel.shared.rerun() }
-
-    /// GOG's own sign-in page and its sign-out, through the store's GOG hooks (gogAccountAction).
-    func signInGOG() { BCDLiveStore.shared.signIn(.gog) }
-    func signOutGOG() { BCDLiveStore.shared.signOut(.gog) }
-
-    /// Epic's own sign-in page and its sign-out, through the store's Epic hooks (epicAccountAction).
-    func signInEpic() { BCDLiveStore.shared.signIn(.epic) }
-    func signOutEpic() { BCDLiveStore.shared.signOut(.epic) }
 }

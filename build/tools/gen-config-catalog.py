@@ -1696,54 +1696,10 @@ OVERLAY = {
                         "how full the table is.",
                 "sources": ["tools/patch-fex-ios-alias-capacity.py"]},
     # round 624 (agent R S24): read by BCDEpicStart.swift through BCDEpic.flag (its per-game reader), which the patterns above do not see
-    "env.BCD_EPIC_SERVICES": {"category": "App & front end", "title": "Epic: start Windows services first", "kind": "choice",
-                "choices": [("", "Default (on for GTA V)"), ("1", "On"), ("0", "Off")],
-                "note": "An Epic game started through BCD Host: On starts Windows' service manager (services.exe) before the game, Off never. "
-                        "Unset: on for Epic's GTA V (Rockstar's launcher installs and starts a Windows service) and for a game whose page has "
-                        "Start Windows services first, off otherwise.",
-                "sources": ["app/Madeira/BCDEpic/BCDEpicStart.swift"]},
     # round 668 (R1 S2, merge N040): read by BCDEpicStart through BCDEpicStart.flag (the game's own lines, then bcd.cfg), which the patterns above do not see
-    "env.BCD_EPIC_SERVICES_DESKTOP": {"category": "App & front end", "title": "Epic: Rockstar games start in the Wine desktop", "kind": "choice",
-                "choices": [("", "Default (on)"), ("1", "On"), ("0", "Off")],
-                "note": "An Epic game that starts Rockstar's launcher (GTA V and Red Dead Redemption 2) starts the host in the Wine desktop, because Windows' service manager "
-                        "cannot run natively inside the game's ARM64EC session and Rockstar's launcher needs its service. 0: the direct start, as "
-                        "before build 668. Log line: [epic-launch] Rockstar's launcher needs Windows services.",
-                "sources": ["app/Madeira/BCDEpic/BCDEpicStart.swift"]},
     # build 632 (GOG parts): read by BCDGOG.scriptSwitch(for:) through a variable key and the game's own lines, which the patterns above do not see
-    "env.BCD_GOG_SCRIPT": {"category": "App & front end", "title": "GOG: write the install script's registry values", "kind": "choice",
-                "choices": [("", "Default (on for games BCD installed from build 632)"), ("1", "On"), ("0", "Off")],
-                "note": "A GOG game's install script (goggame-<id>.script) names registry values its launcher reads to find the game (The Witcher: "
-                        "Enhanced Edition's launcher quits at once without InstallFolder). Unset: BCD writes them into the prefix before each start of "
-                        "a game it installed or repaired from build 632 on, and a game installed before starts exactly as it always did. 1: the same "
-                        "for this game whenever it was installed (it needs the script file in the game's folder, which only a game installed from build 632 on has; Repair brings it to an older one). "
-                        "0: never. A value the prefix already has is kept, except one made from the game's folder, which follows the folder. "
-                        "Log line: [gog-script].",
-                "sources": ["app/Madeira/BCDGOG/BCDGOG.swift", "app/Madeira/BCDGOG/BCDGOGRegistry.swift"]},
     # build 632 (Epic cloud saves): read by BCDEpicCloud through BCDEpic.flag (the game's own lines, then bcd.cfg), which the patterns above do not see
     # madeira-bcd (GOG Galaxy features; Playport's Galaxy service as Madeira's branch playport/gog carries it; app/Madeira/BCDGOG/Galaxy/BCDGOGGalaxy.swift).
-    "env.BCD_GOG_GALAXY": {"category": "App & front end", "title": "GOG: achievements, statistics and leaderboards (GOG Galaxy features)", "kind": "choice",
-                "choices": [("", "Default (off)"), ("1", "On"), ("0", "Off")],
-                "note": "Default off. 1 (the game's page: GOG Galaxy > Achievements and leaderboards; or bcd.cfg for every GOG game BCD installed): while "
-                        "the game runs, BCD listens where a game's Galaxy SDK looks for GOG's own client (127.0.0.1, port 9977) and serves its requests "
-                        "from GOG's servers: sign-in of the game as the GOG account BCD is signed in to, achievements, statistics, leaderboards and play "
-                        "time. The first start of an installed build reads the game's Galaxy client from GOG's build manifest (at most 12 s). Nothing is "
-                        "served that GOG's client keeps to itself: no overlay, friends, multiplayer or cloud saves. Off: no port is opened and the game "
-                        "finds no GOG Galaxy, as before. Experimental. Log tag: [gog-galaxy] (request names and status codes only).",
-                "sources": ["app/Madeira/BCDGOG/Galaxy/BCDGOGGalaxy.swift", "app/Madeira/BCDGOG/Galaxy/GalaxyService.swift"]},
-    "env.BCD_EPIC_CLOUD": {"category": "App & front end", "title": "Epic: sync this game's saves with Epic Cloud", "kind": "choice",
-                "choices": [("", "Default (off)"), ("1", "On"), ("0", "Off")],
-                "note": "Default off, because a sync writes to your Epic account. 1 (the game's page: Cloud saves > Turn on, which asks first; or bcd.cfg for "
-                        "every Epic game): when BCD starts and when the game's page opens, never during play, BCD compares the game's saves (the folder "
-                        "its Epic catalog entry names) with Epic Cloud's newest snapshot, brings a newer cloud save here (the files it replaces are copied to "
-                        "Files > BCD > Epic Cloud Backups first) and sends this device's newer saves when you choose Sync now. If both sides changed, BCD "
-                        "asks which copy to keep and changes neither before you answer. An upload is a new snapshot: Epic keeps the older ones. "
-                        "Log tag: [epic-cloud].",
-                "sources": ["app/Madeira/BCDEpic/BCDEpicCloud.swift"]},
-    "env.BCD_EPIC_CLOUD_AUTO_UPLOAD": {"category": "App & front end", "title": "Epic: send newer saves to Epic Cloud without asking", "kind": "choice",
-                "choices": [("", "Default (off)"), ("1", "On"), ("0", "Off")],
-                "note": "Default off. With env.BCD_EPIC_CLOUD on for the game, 1 also sends this device's newer saves to Epic Cloud as a new snapshot when "
-                        "BCD compares them (when BCD starts and when the game's page opens); off, they go up on the page's Sync now.",
-                "sources": ["app/Madeira/BCDEpic/BCDEpicCloud.swift"]},
     # build 708 (round 707, A1-S13; Dark Souls Remastered CR9EAN): the physical memory a game is told, which a list row may now set.
     "env.MADEIRA_TOTAL_PHYS_MB": {"category": "Memory & JIT pool", "title": "Physical memory the game is told (MB)",
                 "kind": "int", "default": "0",

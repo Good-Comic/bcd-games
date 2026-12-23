@@ -137,7 +137,6 @@ struct BCDLiveFrontEnd: View {
                     Button("OK", role: .cancel) { steam.error = nil }
                 } message: { Text(steam.error ?? "") }
                 .modifier(BCDExplainAlert(explaining: $explaining))
-                .modifier(BCDEpicPromptAlert())   // Epic's sign-in question when a start can't be signed in (BCDEpicStart.swift); nothing until one asks
                 // An install without the increased memory limit (MemoryRights.swift): told, never blocked;
                 // only over the library, OK is the only button.
                 .alert(memory.title, isPresented: Binding<Bool>(

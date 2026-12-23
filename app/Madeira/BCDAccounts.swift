@@ -134,16 +134,6 @@ struct BCDSteamSignIn: Equatable {
     /// Steam Friends for games started through BCD Dock: off, or the status to sign in to Friends with.
     func setFriendsStatus(_ status: BCDSteamFriends.Status)
     func runSetup()
-    /// GOG's account: `name` nil while signed out, `available` false when this copy has no GOG.
-    var gogAccount: BCDAccount { get }
-    /// Opens GOG's own sign-in page.
-    func signInGOG()
-    func signOutGOG()
-    /// Epic Games' account: `name` nil while signed out, `available` false when this copy has no Epic.
-    var epicAccount: BCDAccount { get }
-    /// Opens Epic's own sign-in page.
-    func signInEpic()
-    func signOutEpic()
     /// The cards of the stores added after GOG and Epic Games, drawn under GOG's. Empty where a copy has none (none does today).
     var extraStoreCards: AnyView { get }
     /// Changes whenever one of those cards opens or closes a question: the section sets A and B and the ring's order again.
@@ -180,8 +170,6 @@ struct BCDAccountsSection<Backend: BCDAccountsBackend>: View {
     @EnvironmentObject private var focus: BCDFocus
     @State private var page: BCDAccountsPage
     @State private var confirmingSignOut = false
-    @State private var confirmingGOGSignOut = false
-    @State private var confirmingEpicSignOut = false
     /// The PC's address as typed (Downloads from a PC on this network); read from the backend when the page opens.
     @State private var lanHost = ""
     @FocusState private var lanFieldFocused: Bool
@@ -209,7 +197,7 @@ struct BCDAccountsSection<Backend: BCDAccountsBackend>: View {
                 }
             }
         }
-        .modifier(BCDSectionKit.Buttons(focus: focus, key: "\(page)-\(confirmingSignOut)-\(confirmingGOGSignOut)-\(confirmingEpicSignOut)-\(backend.extraStoreKey)",
+        .modifier(BCDSectionKit.Buttons(focus: focus, key: "\(page)-\(confirmingSignOut)-\(backend.extraStoreKey)",
                                         inner: closeInner, back: back, hook: backHook))
         .onAppear {
             backend.refresh()
@@ -218,27 +206,11 @@ struct BCDAccountsSection<Backend: BCDAccountsBackend>: View {
         .onChange(of: backend.steam.accountName) { _, name in
             if name == nil { confirmingSignOut = false }
         }
-        .onChange(of: backend.gogAccount.name) { _, name in
-            if name == nil { confirmingGOGSignOut = false }
-        }
-        .onChange(of: backend.epicAccount.name) { _, name in
-            if name == nil { confirmingEpicSignOut = false }
-        }
     }
 
     /// B inside the section: the question closes, then the sign-in page. False: nothing was open.
     private func closeInner() -> Bool {
         if backend.closeExtraStoreQuestion() { return true }
-        if confirmingEpicSignOut {
-            confirmingEpicSignOut = false
-            if focus.controllerActive { focus.focused = Self.prefix + "epic.signout" }
-            return true
-        }
-        if confirmingGOGSignOut {
-            confirmingGOGSignOut = false
-            if focus.controllerActive { focus.focused = Self.prefix + "gog.signout" }
-            return true
-        }
         if confirmingSignOut {
             confirmingSignOut = false
             if focus.controllerActive { focus.focused = Self.prefix + "steam.signout" }
@@ -265,8 +237,6 @@ struct BCDAccountsSection<Backend: BCDAccountsBackend>: View {
             BCDSectionKit.Columns {
                 steamCard
             } right: {
-                epicCard
-                gogCard
                 backend.extraStoreCards
                 keptNote
             }
@@ -417,141 +387,6 @@ struct BCDAccountsSection<Backend: BCDAccountsBackend>: View {
         .clipShape(Circle())
         .overlay(Circle().strokeBorder(BCDStyle.stroke, lineWidth: 1))
         .accessibilityHidden(true)
-    }
-
-    // MARK: GOG
-
-    private var gogCard: some View {
-        BCDSectionKit.Card(eyebrow: "GOG", symbol: "bag") {
-            let gog = backend.gogAccount
-            if !gog.available {
-                BCDSectionKit.Note(text: "GOG is switched off in this copy of BCD.", symbol: "nosign")
-            } else if let name = gog.name {
-                VStack(alignment: .leading, spacing: 14) {
-                    HStack(spacing: 14) {
-                        avatar(nil, name: name)
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text(name).bcdFont(.heading, 19).lineLimit(1)
-                            Text("Account name").bcdFont(.body, 14).foregroundStyle(BCDStyle.textSoft).lineLimit(1)
-                        }
-                        Spacer(minLength: 8)
-                        BCDStatusChip(text: "Signed in", color: BCDStyle.mint)
-                    }
-                    .accessibilityElement(children: .combine)
-                    if confirmingGOGSignOut {
-                        gogSignOutQuestion
-                    } else {
-                        BCDSectionKit.ActionButton(title: "Sign out", symbol: "rectangle.portrait.and.arrow.right", kind: .danger,
-                                                   id: Self.prefix + "gog.signout") {
-                            confirmingGOGSignOut = true
-                            if focus.controllerActive { focus.focused = Self.prefix + "gog.signout.cancel" }
-                        }
-                    }
-                }
-            } else {
-                VStack(alignment: .leading, spacing: 14) {
-                    HStack(spacing: 14) {
-                        avatar(nil, name: nil)
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text("Not signed in").bcdFont(.heading, 19)
-                            Text("Sign in to see your GOG games, download them and play them in BCD.")
-                                .bcdFont(.body, 14).foregroundStyle(BCDStyle.textSoft)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
-                    }
-                    BCDSectionKit.ActionButton(title: "Sign in to GOG", symbol: "person.crop.circle.badge.plus", kind: .primary,
-                                               fill: true, id: Self.prefix + "gog.signin") { backend.signInGOG() }
-                    BCDSectionKit.Note(text: "Signing in with Google? Google may turn the page away inside BCD; then tap Use Safari at the top of GOG's sign-in page.",
-                                       symbol: "safari")
-                }
-            }
-        }
-    }
-
-    /// GOG's sign-out happens only from here, after the question.
-    private var gogSignOutQuestion: some View {
-        BCDSectionKit.Confirm(
-            title: "Sign out of GOG?",
-            message: "BCD forgets your GOG sign-in. GOG has no way to end it from outside; it lapses by itself. Installed games stay.",
-            choices: [
-                .init(title: "Sign out", kind: .danger, id: Self.prefix + "gog.signout.confirm") {
-                    confirmingGOGSignOut = false
-                    backend.signOutGOG()
-                    if focus.controllerActive { focus.focused = Self.prefix + "gog.signin" }
-                },
-                .init(title: "Cancel", kind: .outline, id: Self.prefix + "gog.signout.cancel") {
-                    confirmingGOGSignOut = false
-                    if focus.controllerActive { focus.focused = Self.prefix + "gog.signout" }
-                },
-            ])
-    }
-
-    // MARK: Epic Games
-
-    private var epicCard: some View {
-        BCDSectionKit.Card(eyebrow: "Epic Games", symbol: "gamecontroller") {
-            let epic = backend.epicAccount
-            if !epic.available {
-                BCDSectionKit.Note(text: "Epic Games is switched off in this copy of BCD.", symbol: "nosign")
-            } else if let name = epic.name {
-                VStack(alignment: .leading, spacing: 14) {
-                    HStack(spacing: 14) {
-                        avatar(nil, name: name)
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text(name).bcdFont(.heading, 19).lineLimit(1)
-                            Text("Epic account").bcdFont(.body, 14).foregroundStyle(BCDStyle.textSoft).lineLimit(1)
-                        }
-                        Spacer(minLength: 8)
-                        BCDStatusChip(text: "Signed in", color: BCDStyle.mint)
-                    }
-                    .accessibilityElement(children: .combine)
-                    BCDSectionKit.Note(text: "Your Epic games are in the Library. BCD installs the ones it can run, and says why when it can't.", symbol: "info.circle")
-                    if confirmingEpicSignOut {
-                        epicSignOutQuestion
-                    } else {
-                        BCDSectionKit.ActionButton(title: "Sign out", symbol: "rectangle.portrait.and.arrow.right", kind: .danger,
-                                                   id: Self.prefix + "epic.signout") {
-                            confirmingEpicSignOut = true
-                            if focus.controllerActive { focus.focused = Self.prefix + "epic.signout.cancel" }
-                        }
-                    }
-                }
-            } else {
-                VStack(alignment: .leading, spacing: 14) {
-                    HStack(spacing: 14) {
-                        avatar(nil, name: nil)
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text("Not signed in").bcdFont(.heading, 19)
-                            Text("Sign in to see the games you own on Epic Games and install them.")
-                                .bcdFont(.body, 14).foregroundStyle(BCDStyle.textSoft)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
-                    }
-                    BCDSectionKit.ActionButton(title: "Sign in to Epic Games", symbol: "person.crop.circle.badge.plus", kind: .primary,
-                                               fill: true, id: Self.prefix + "epic.signin") { backend.signInEpic() }
-                    BCDSectionKit.Note(text: "You sign in on Epic's own page: BCD never sees your password. Signing in with Google, Apple or a console account? Epic's page may turn it away inside BCD; then tap Use Safari at the top of Epic's sign-in page.",
-                                       symbol: "safari")
-                }
-            }
-        }
-    }
-
-    /// Epic's sign-out happens only from here, after the question.
-    private var epicSignOutQuestion: some View {
-        BCDSectionKit.Confirm(
-            title: "Sign out of Epic Games?",
-            message: "BCD ends its Epic sign-in on this \(BCDSectionKit.deviceWord) and forgets the list of your Epic games.",
-            choices: [
-                .init(title: "Sign out", kind: .danger, id: Self.prefix + "epic.signout.confirm") {
-                    confirmingEpicSignOut = false
-                    backend.signOutEpic()
-                    if focus.controllerActive { focus.focused = Self.prefix + "epic.signin" }
-                },
-                .init(title: "Cancel", kind: .outline, id: Self.prefix + "epic.signout.cancel") {
-                    confirmingEpicSignOut = false
-                    if focus.controllerActive { focus.focused = Self.prefix + "epic.signout" }
-                },
-            ])
     }
 
     private var keptNote: some View {

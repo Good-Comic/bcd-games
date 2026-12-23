@@ -59,13 +59,6 @@ import UniformTypeIdentifiers
         case .local(let id)?:
             return library.entries.first { $0.id == id } ?? (id == LibraryEntry.desktopID ? LibraryEntry.desktopEntry : nil)
         case nil:
-            // An installed GOG game is the library entry its install made (BCDLiveStoreGOG).
-            if let product = BCDLiveStore.gogProduct(game.id) {
-                guard BCDGOG.enabled, let id = BCDGOG.shared.installs[product]?.entryID else { return nil }
-                return library.entries.first { $0.id == id }
-            }
-            // An installed Epic game is the library entry its install made (BCDLiveStoreEpic).
-            if let id = BCDLiveStore.shared.epicEntryID(game.id) { return library.entries.first { $0.id == id } }
             guard game.store == .local else { return nil }
             return library.entries.first { $0.desktop != true && $0.steamAppID == nil && $0.title == game.title }
         }
@@ -103,10 +96,6 @@ import UniformTypeIdentifiers
             d.updating = true
         }
         dlcOffer(game, into: &d)   // BCD's DLC support (BCDSteamDLC/BCDGamePageLiveDLC.swift): the question before a first install
-        // An Epic game BCD cannot install says why, and one that may not start says so, before Install.
-        let advice = BCDLiveStore.shared.epicInstallAdvice(game.id)
-        d.installBlocker = advice.blocker
-        d.installWarning = advice.warning
         // A Steam game before its install: what Steam says it downloads and takes (the selected depots), and its language.
         if let id, !game.state.isInstalled, let owned = steam.game(id) {
             d.downloadBytes = owned.downloadBytes.map { Int64(clamping: $0) }
@@ -128,8 +117,6 @@ import UniformTypeIdentifiers
         if d.lastPlayed == nil { d.lastPlayed = entry.lastPlayed }
         d.blockers = blockers(entry, appID: id)
         d.readiness = BCDReadinessLive.shared.note(for: entry) { [weak self] in self?.onChange?() }   // round 604: what the game's programs import that this device lacks
-        // GOG's runtimes the game's build names that BCD does not install yet.
-        d.storeNote = BCDLiveStore.shared.gogNote(game.id) ?? BCDLiveStore.shared.epicNote(game.id)
         // The sections only while Options is open: nothing is built for what is not on screen.
         if settings {
             d.groups = [display(entry, profile), direct3D(entry, profile), compatibility(entry), controls(entry, profile), gyro(entry)]
@@ -140,7 +127,6 @@ import UniformTypeIdentifiers
             if let id { d.groups.append(steamGroup(entry, id)) }
             if let dlc = dlcGroup(game) { d.groups.append(dlc) }
             if let version = versionGroup(game) { d.groups.append(version) }   // the game's version (BCDSteamBranches/BCDGamePageLiveVersion.swift): only for a game Steam lists a beta for
-            if !desktop, let galaxy = galaxyGroup(game, entry) { d.groups.append(galaxy) }   // GOG Galaxy features, only for a GOG game BCD installed (BCDGOG/Galaxy/BCDGamePageLiveGalaxy.swift)
             if !desktop { d.groups.append(midiGroup(entry)) }   // round 603: BCDMidi/BCDGamePageLiveMidi.swift
             if !desktop, let sound = d.groups.lastIndex(where: { $0.id == "sound" }) { d.groups[sound].settings += soundSettings(entry) }   // round 604: BCDGamePageLiveSound.swift (audio delay, volume, resume)
             if !desktop { d.groups.append(saveBackupsGroup(game, entry)) }   // round 603: BCDSaveBackups/BCDGamePageLiveSaves.swift
@@ -156,15 +142,6 @@ import UniformTypeIdentifiers
             if SteamOwnedLibrary.cloudEnabled { cloud(id, into: &d) }
             d.canRepair = SteamOwnedLibrary.enabled && managed && !downloading && steam.signedIn
             if managed && !downloading { d.removal = .uninstall(frees: entry.folderBytes ?? game.size) }
-        } else if game.store == .gog || game.store == .epic {
-            // Uninstall deletes a GOG or Epic game's files through the store (BCDLiveStoreGOG, BCDLiveStoreEpic).
-            d.removal = .uninstall(frees: entry.folderBytes ?? game.size)
-            if game.store == .gog {
-                // Build 632: Repair (every installed file compared with the build) and Update's download, which Stop only stops.
-                d.updating = BCDLiveStore.shared.gogUpdating(game.id)
-                d.canRepair = BCDGOG.enabled && BCDGOG.shared.signedIn && !d.updating
-            }
-            storeCloudDetails(game, entry, into: &d)   // build 632: another store's cloud saves (off until the player turns them on)
         } else if !desktop {
             d.removal = .removeFromLibrary
         }
@@ -981,9 +958,7 @@ import UniformTypeIdentifiers
     func opened(_ game: BCDGame) {
         dlcOpened(game)
         versionOpened(game)
-        BCDLiveStore.shared.epicOpened(game.id)
         guard game.state.isInstalled else { return }
-        BCDLiveStore.shared.gogOpened(game.id)   // build 632: a look for an update of an installed GOG game (once in six hours)
         if var entry = entry(for: game) {
             var changed = moveOldFields(&entry)
             let isNew = !LibraryModel.shared.entries.contains { $0.id == entry.id }
@@ -1068,7 +1043,7 @@ import UniformTypeIdentifiers
 
     func set(_ setting: String, to value: String, for game: BCDGame) {
         if setting == BCDCloudPendingList.checkAction {   // madeira-bcd: the cloud page's Check again: Steam's comparison, which moves nothing
-            if !storeCloudOwns(game), let id = appID(game) { Task { await SteamOwnedLibrary.shared.checkCloud(id) } }
+            if let id = appID(game) { Task { await SteamOwnedLibrary.shared.checkCloud(id) } }
             return
         }
         if helpSet(setting, to: value, for: game) { return }   // round 604: the "Help with this game" section's rows (BCDGamePageLiveHelp.swift)
@@ -1079,8 +1054,6 @@ import UniformTypeIdentifiers
         if midiSet(setting, to: value, for: game) { return }   // round 603: the Sound section's MIDI music row
         if inputSet(setting, to: value, for: game) { return }   // round 604: BCDInputPage.swift's rows (turbo and macros, ...)
         if setupSet(setting, to: value, for: game) { return }   // round 604: the setup sections' rows (BCDGameSetup/BCDGamePageLiveSetup.swift)
-        if storeCloudSet(setting, to: value, for: game) { return }   // build 632: a store's cloud saves on or off (the game's own config line)
-        if galaxySet(setting, to: value, for: game) { return }   // GOG Galaxy features of a GOG game, off by default (BCDGOG/Galaxy/BCDGamePageLiveGalaxy.swift)
         let on = value == "1"
         switch setting {
         case "resolution": change(game) { $0.resolution = value }
@@ -1264,13 +1237,11 @@ import UniformTypeIdentifiers
     }
 
     func syncCloud(_ game: BCDGame) {
-        if storeCloudSync(game) { return }   // build 632: another store's cloud saves (off until turned on)
         guard let id = appID(game) else { return }
         Task { await SteamOwnedLibrary.shared.syncCloud(id) }
     }
 
     func keepCloudSaves(_ game: BCDGame, fromCloud: Bool) {
-        if storeCloudKeep(game, fromCloud: fromCloud) { return }
         guard let id = appID(game) else { return }
         Task { await SteamOwnedLibrary.shared.resolveCloud(id, useCloud: fromCloud) }
     }
@@ -1524,8 +1495,6 @@ import UniformTypeIdentifiers
             lists.$lastChecked.dropFirst().map { _ in () }.eraseToAnyPublisher(),
             dlcChanges,
             versionChanges,
-            BCDLiveStore.shared.epicDetailChanges,
-            storeCloudChanges,   // build 632: a sync of another store's cloud saves moved on
             GameMover.shared.$moving.dropFirst().map { _ in () }.eraseToAnyPublisher(),   // Location › Move to
             ExternalDrives.shared.$mounted.dropFirst().map { _ in () }.eraseToAnyPublisher(),
         ]

@@ -76,8 +76,6 @@ import os
             account.$downloads.map { _ in () }.eraseToAnyPublisher(),
             account.$playtime.map { _ in () }.eraseToAnyPublisher(),
             SteamSignInModel.shared.$accountName.map { _ in () }.eraseToAnyPublisher(),
-            gogChanges,
-            epicChanges,
             // Steam for Windows (experimental; BCDSteamDesktopLive.swift): its switch was turned, or its client was installed.
             NotificationCenter.default.publisher(for: SteamDesktop.didChange).map { _ in () }.eraseToAnyPublisher(),
             // External drives (ExternalDrives.swift): a drive connected or removed moves games between "on this device" and
@@ -248,19 +246,15 @@ import os
             game.added = steamPositions[item.id]
             games.append(game)
         }
-        gogMerge(&games)
-        epicMerge(&games)
         games.sort { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
         if store.games != games { store.games = games }
 
-        let downloads = downloadList(names: names) + gogDownloads() + epicDownloads()
+        let downloads = downloadList(names: names)
         if store.downloads != downloads { store.downloads = downloads }
         let today = finished.filter { Calendar.current.isDateInToday($0.finished) }
         if store.finishedToday != today { store.finishedToday = today }
         let accounts = [
             BCDAccount(store: .steam, name: SteamSignInModel.shared.accountName, available: SteamSignIn.isEnabled || MadeiraDock.enabled),
-            epicAccount(),
-            gogAccount(),
         ]
         if store.accounts != accounts { store.accounts = accounts }
         noteSavesDiffer()
@@ -633,8 +627,6 @@ import os
     private func start(_ game: BCDGame) {
         guard let launch else { return }
         startingGame = game.id
-        if let entry = gogPlayEntry(game) { begin(entry, launch); return }
-        if let entry = epicPlayEntry(game) { begin(entry, launch); return }
         let library = LibraryModel.shared
         switch BCDLiveID.parse(game.id) {
         case .local(let id)?:
@@ -666,8 +658,7 @@ import os
             LogStore.shared.log("[bcd-ui] play app=\(appID)")
             begin(entry, launch)
         case nil:
-            // GOG's and Epic's games start through gogPlayEntry and epicPlayEntry, above: a library
-            // entry handed to the same connected Play. Any other id is nothing to start.
+            // Any other id is nothing to start.
             return
         }
     }
@@ -692,9 +683,6 @@ import os
     }
 
     func install(_ game: BCDGame, place: BCDInstallPlace) {
-        if gog(.install, game.id) { return }
-        if epic(.install, game.id, place: place) { return }
-        if ea(.install, game.id) { return }
         // A game from Files is added, not installed.
         guard case .steam(let appID)? = BCDLiveID.parse(game.id) else { return }
         // Where the download goes (from Madeira #464, the install sheet's Install on): this device's Steam library, or the
@@ -712,9 +700,6 @@ import os
     }
 
     func update(_ game: BCDGame) {
-        if gog(.update, game.id) { return }
-        if epic(.update, game.id) { return }
-        if ea(.update, game.id) { return }
         guard case .steam(let appID)? = BCDLiveID.parse(game.id) else { return }
         download(appID)
     }
@@ -737,9 +722,6 @@ import os
     /// Steam's Check and repair files, for a game BCD downloaded itself (as its Game details page
     /// offers it): at once, as a download.
     func verify(_ game: BCDGame) {
-        if gog(.verify, game.id) { return }
-        if epic(.verify, game.id) { return }
-        if ea(.repair, game.id) { return }   // itch.io has no file check (the archive is checked as it is unpacked)
         guard case .steam(let appID)? = BCDLiveID.parse(game.id) else { return }
         guard let installed = SteamGamesModel.shared.games.first(where: { $0.id == appID }),
               SteamOwnedLibrary.enabled, SteamInstallPaths.isManaged(library: installed.library) else {
@@ -752,9 +734,6 @@ import os
     /// A Steam game BCD downloaded goes with its files (Game details › Uninstall); a game added
     /// from Files leaves the library, its files and saves staying in drive_c (Game details › Remove).
     func uninstall(_ game: BCDGame) {
-        if gog(.uninstall, game.id) { return }
-        if epic(.uninstall, game.id) { return }
-        if ea(.uninstall, game.id) { return }
         switch BCDLiveID.parse(game.id) {
         case .steam(let appID)?:
             settled {
@@ -774,17 +753,11 @@ import os
     }
 
     func pauseDownload(_ id: String) {
-        if gog(.pause, id) { return }
-        if epic(.pause, id) { return }
-        if ea(.pause, id) { return }
         guard case .steam(let appID)? = BCDLiveID.parse(id) else { return }
         SteamOwnedLibrary.shared.pause(appID)
     }
 
     func resumeDownload(_ id: String) {
-        if gog(.resume, id) { return }
-        if epic(.resume, id) { return }
-        if ea(.resume, id) { return }
         guard case .steam(let appID)? = BCDLiveID.parse(id) else { return }
         download(appID)
     }
@@ -792,9 +765,6 @@ import os
     /// As the classic download sheet's Cancel download: a first install loses its partial files,
     /// an update of an installed game is only stopped.
     func cancelDownload(_ id: String) {
-        if gog(.cancel, id) { return }
-        if epic(.cancel, id) { return }
-        if ea(.cancel, id) { return }
         guard case .steam(let appID)? = BCDLiveID.parse(id) else { return }
         SteamOwnedLibrary.shared.cancelInstall(appID, installed: SteamGamesModel.shared.games.contains { $0.id == appID })
     }
@@ -821,15 +791,11 @@ import os
     func startDock(_ game: DockGame, _ compactPool: Bool) { settled { [weak self] in self?.dockStart?(game, compactPool) } }
 
     func signIn(_ front: BCDStoreFront) {
-        if gogAccountAction(signIn: true, front) { return }
-        if epicAccountAction(signIn: true, front) { return }
         guard front == .steam else { return }
         settled { [weak self] in self?.sheet = .steamSignIn }
     }
 
     func signOut(_ front: BCDStoreFront) {
-        if gogAccountAction(signIn: false, front) { return }
-        if epicAccountAction(signIn: false, front) { return }
         guard front == .steam else { return }
         SteamSignInModel.shared.signOut()
     }
@@ -838,8 +804,6 @@ import os
 
     func refreshLibrary() {
         Task { await SteamGamesModel.refreshAll() }
-        gogRefresh()
-        epicRefresh()
         rebuild()
     }
 }

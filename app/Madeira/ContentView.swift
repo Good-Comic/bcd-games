@@ -1618,12 +1618,6 @@ struct ContentView: View {
 
     /// The rest of Play, with JIT on: checks the entry's launch profile and starts it.
     private func startLibraryEntry(_ entry: LibraryEntry) {
-        // madeira-bcd (2026-10-22): an Epic game BCD installed starts signed in: its one-time code is fetched first and this start runs
-        // again with it (BCDEpicStart.swift). Any other entry, and Epic off (env.BCD_EPIC = 0), go straight on.
-        guard !BCDEpic.enabled || BCDEpic.shared.preLaunch(entry, retry: { startLibraryEntry(entry) }) else { return }
-        // madeira-bcd (round 632, GOG parts): an installed GOG game's install script writes its registry values into the prefix before
-        // the start (BCDGOG.prepareStart, BCDGOGRegistry). No session runs here; any other entry, and GOG off, are not touched.
-        if BCDGOG.enabled { BCDGOG.shared.prepareStart(entry) }
         // madeira-bcd (lead, 2026-10-24): a launcher's own library entry (Battle.net, EA app) started from its library tile takes the
         // launcher's current block of lines too, as the Launchers tab's Open does (BCDLaunchersLive.entry). Build 597's Battle.net
         // fix never reached the owner's session because it was started from the tile and the block was still build 594's. Only the
@@ -1652,11 +1646,6 @@ struct ContentView: View {
         guard entry.launchWindowsPath.utf8.count < 1024, entry.launchArguments.utf8.count < 4096 else {
             library.error = "The program path or its launch arguments are longer than BCD allows."; return
         }
-        // madeira-bcd (GOG Galaxy features, per game and off by default: env.BCD_GOG_GALAXY; BCDGOG/Galaxy/BCDGOGGalaxy.swift): a GOG game BCD installed
-        // whose switch is on gets BCD's answer on the Galaxy SDK's local port while it runs. The first such start of a build reads the game's
-        // Galaxy client from GOG first and runs this start again. Any other start goes straight on and opens nothing.
-        let galaxyEntry = entry
-        guard BCDGOGGalaxy.shared.preLaunch(galaxyEntry, retry: { startLibraryEntry(galaxyEntry) }) else { return }
         // madeira-bcd (branch steam-client, 2026-11-21, milestone M1): Steam for Windows (Valve's own steam.exe in the Wine desktop; experimental,
         // off unless Settings › BCD Dock › Steam for Windows turns it on; BCDSteamDesktopLive.swift). Its start first waits for BCD's own Steam
         // connection to log off (it stays off until the session has ended) and writes the registry values, then comes back here once. Last
@@ -1677,7 +1666,6 @@ struct ContentView: View {
             entry.configureLaunch()
             if entry.wantsRockstarServices { logStore.log("[rockstar-services] prepared local batch from the launch profile") }
         }
-        if BCDEpic.enabled { BCDEpic.shared.applyLaunch(entry, launchLayer: launchLayer) }
         exportBCDDesktopProfile(entry)
         if let line = DesktopGDISection.apply(entry) { logStore.log(line) }
         // This run's log under the program's name too (Documents/logs). A Steam game started
@@ -1800,7 +1788,6 @@ struct ContentView: View {
         // contention that blocks the main thread RunLoop, triggering iOS hang detection
         ws_log_quiet = 1
 
-        let epicSession = profile.map { BCDEpic.shared.owns(entryID: $0.id) } ?? false   // madeira-bcd (2026-10-22): read here, on the main thread (BCDEpic is main-actor); used for the msiexec line below
         let eaInstallerSession = DockInstallers.runsEAAppInstaller && DockInstallers.flag("MADEIRA_DOCK_EA_MSISERVICE")   // round 626 (A1 S12)
         let paradoxLauncherSession = MadeiraDock.paradoxLauncherSession   // night round 2026-11-11 (D S2): read here, on the main thread
         let eaInstallLines = DockInstallers.eaInstallSession ? BCDLauncherSpec.eaInstallerSessionLines : []   // round 630 (A1 S12): read here, on the main thread
@@ -1962,10 +1949,7 @@ struct ContentView: View {
             // owner's EA app install there stopped on "The Windows Installer service could not be accessed" (build 592): Wine's
             // MSIServer runs system32\msiexec.exe, which was missing; with the link the service started (owner's test, same day).
             // env.MADEIRA_MSIEXEC_SYSTEM32 = 0 in bcd.cfg refuses it.
-            if epicSession {
-                setenv("MADEIRA_MSIEXEC_SYSTEM32", "1", 1)
-                logStore.log("[msiexec64] Epic game: msiexec in system32 for this session")
-            } else if windowsDesktopEntry {
+            if windowsDesktopEntry {
                 setenv("MADEIRA_MSIEXEC_SYSTEM32", "1", 1)
                 logStore.log("[msiexec64] Windows desktop: msiexec in system32 for this session")
             } else if eaInstallerSession {
