@@ -1,0 +1,13 @@
+# PORT-ONLY RIG-TEST: does a Rig runner pick up a job from this repository? (docs/samp-edition/ledger_maps/rig-test.md)
+name: Rig test
+on:
+  push:
+    branches: [samp-edition]
+    paths: [".github/workflows/rig-test.yml"]
+permissions: {}
+jobs:
+  test:
+    runs-on: rig-rig-ios
+    timeout-minutes: 5
+    steps:
+      - run: sw_vers && xcodebuild -version && df -h .
