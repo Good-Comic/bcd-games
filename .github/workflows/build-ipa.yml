@@ -5475,11 +5475,6 @@ jobs:
       # madeira-bcd (round 663, item 7c): env.MADEIRA_OPTIN_DLLS = dxcompiler: BCD's build of the DirectX Shader Compiler (DXC 1.9, x86-64,
       # tools/build-dxcompiler.sh) for wgpu games, whose Direct3D 12 shaders Wine's FXC cannot compile (skate. 2 PC port, JQ0202): the pin,
       # the patch, the licences, the policy, the catalog, the rule, the fixture and the row; a built DLL is checked too when one is at hand.
-      - name: Check the DirectX Shader Compiler opt-in DLL
-        if: ${{ !inputs.skip_checks }}
-        continue-on-error: true
-        run: python3 tests/host/check-dxcompiler-optin.py
-
       # M1-S10 (build 708): env.MADEIRA_OPTIN_DLLS = icuuc,icuin: BCD's ICU4C 78.3 (ARM64EC, tools/build-icu-optin.sh) for Qt 6 programs, whose Qt6Core.dll
       # imports icuuc.dll and icuin.dll (Bloodborne's launcher): the pins, the trim rules, the probe, the licence, the policy, the rules, the fixtures, the
       # row; a built pair is checked too when one is at hand.
@@ -6553,29 +6548,9 @@ jobs:
       - name: Verify Wine media reader DLLs
         run: python3 tools/check-wine-media-dlls.py app/Madeira/arm64ec-windows
 
-      # madeira-bcd (round 663, item 7c): dxcompiler-optin.dll, the DirectX Shader Compiler for 64-bit programs (DXC 1.9.2609 from its
-      # tag, with build/dxc-win/0001-mingw-w64-build.patch; the C++ runtime linked in). Only build/dxc-win/out (the stripped DLL and its
-      # stamp, about 21 MB) is cached; a miss builds it (two host tablegen tools, then the DLL; an LLVM-sized job). The script ships the
-      # current DLL on a hit too. A failure only loses the DLL; the check below then names the list line and rule that want it.
-      - name: Restore dxcompiler.dll (DirectX Shader Compiler, x86-64)
-        id: dxccache
-        uses: actions/cache/restore@v4
-        with:
-          path: build/dxc-win/out
-          key: dxc-win-x64-v1-${{ hashFiles('build/dxc-win/0001-mingw-w64-build.patch', 'build/dxc-win/mingw-x86_64.cmake', 'tools/build-dxcompiler.sh') }}
-
-      - name: Build dxcompiler.dll and ship it as dxcompiler-optin.dll
-        if: env.MINGW_OK == '1'
-        continue-on-error: true
-        run: bash tools/build-dxcompiler.sh
-
-      - name: Save dxcompiler.dll
-        if: steps.dxccache.outputs.cache-hit != 'true' && hashFiles('build/dxc-win/out/dxcompiler.dll') != ''
-        continue-on-error: true
-        uses: actions/cache/save@v4
-        with:
-          path: build/dxc-win/out
-          key: dxc-win-x64-v1-${{ hashFiles('build/dxc-win/0001-mingw-w64-build.patch', 'build/dxc-win/mingw-x86_64.cmake', 'tools/build-dxcompiler.sh') }}
+      # PORT-ONLY STRIP-DXC: DXC serves 64-bit Direct3D 12 programs; GTA SA is 32-bit Direct3D 9.
+      - name: SAMP - remove the committed DirectX Shader Compiler  # PORT-ONLY STRIP-DXC
+        run: rm -f app/Madeira/arm64ec-windows/dxcompiler-optin.dll  # PORT-ONLY STRIP-DXC
 
       # M1-S10 (build 708): icuuc-optin.dll and icuin-optin.dll, ICU4C 78.3 (Unicode licence) built for ARM64EC from the release tarball in Debian's
       # archive (SHA-256 checked; tools/build-icu-optin.sh) for Qt 6 programs. Only build/icu-win/out (the two stripped DLLs and their stamp, about
@@ -7658,6 +7633,7 @@ jobs:
           APP=build-out/Madeira.xcarchive/Products/Applications/Madeira.app
           test -d "$APP"
           found=$(find "$APP/gl" "$APP/vulkan" "$APP/compat" -type f 2>/dev/null || true)  # PORT-ONLY STRIP-LUAJIT
+          found="$found$(find "$APP" -name 'dxcompiler*.dll')"  # PORT-ONLY STRIP-DXC
           if [ -n "$found" ]; then
             echo "::error::OpenGL, Vulkan or compat files in the SAMP package: $found"  # PORT-ONLY STRIP-LUAJIT
             exit 1
