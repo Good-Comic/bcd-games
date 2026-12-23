@@ -58,6 +58,7 @@ Statuses: TODO, COPIED (awaiting test), PORT-ONLY (awaiting test), TESTED, SAME,
 | 17 | Live process targeting. Prior work: samp.exe remote write/thread commits, unverified | TODO |
 | 17.1 | samp.exe remote write: accept the target-window address wow64 passes (MAP: samp-remote-write) | PORT-ONLY (awaiting test) |
 | 17.2 | Log remote thread creation, resume and LoadLibrary result (MAP: samp-inject-diag) | PORT-ONLY (awaiting test) |
+| 17.3 | VirtualProtect with a read-only OldProtect pointer returns an error instead of faulting in the syscall (MAP: samp-readonly-oldprot) | PORT-ONLY (awaiting test) |
 | 18 | Process lifetime monitoring | TODO |
 | 19 | Runtime optimizations | TODO |
 | 20 | Dedicated packaging | TODO |

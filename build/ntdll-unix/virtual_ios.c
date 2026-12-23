@@ -42739,6 +42739,24 @@ NTSTATUS WINAPI NtProtectVirtualMemory( HANDLE process, PVOID *addr_ptr, SIZE_T 
 
     server_enter_uninterrupted_section( &virtual_mutex, &sigset );
 
+#ifdef WINE_IOS
+    /* PORT-ONLY SAMP-OLDPROT: an OldProtect variable in a page with no write access cannot be stored to
+     * after the change. The store is a host fault inside this call, and the thread does not recover from it
+     * (SA-MP's BASS.dll: LoadLibrary never returned). Refuse before anything changes. */
+    view = find_view( old_prot, sizeof(*old_prot) );
+    if (view && !(get_page_vprot( old_prot ) & (VPROT_WRITE | VPROT_WRITECOPY)))
+    {
+        static int ios_ro_said;
+        if (ios_ro_said++ < 8)
+            dprintf( 2, "[ntprotect-ro-oldprot] OldProtect %p is not writable (vprot %#x), range %p+0x%lx new_prot %#x: "
+                     "returning access violation\n", old_prot, get_page_vprot( old_prot ), base,
+                     (unsigned long)size, (unsigned)new_prot );
+        status = STATUS_ACCESS_VIOLATION;
+        view = NULL;
+    }
+    if (status) ;
+    else
+#endif
     if ((view = find_view( base, size )))
     {
         /* Make sure all the pages are committed */
