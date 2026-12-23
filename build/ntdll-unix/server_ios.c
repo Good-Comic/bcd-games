@@ -6475,25 +6475,31 @@ size_t server_init_process_child( int child_fd_socket )
  * (CreateRemoteThread + LoadLibrary), then resumes it. Forcing suspend=0 below lets the game run
  * before samp.dll is in, so the injection is too late (the game's .img list and startup order are
  * then wrong). For this one launch only, keep the suspend so the parent's inject-and-resume works.
- * True when this process is gta_sa.exe and its command line has the whole word -c. */
+ * True when this process is gta_sa.exe and its command line has the whole word -c.
+ * PORT-ONLY SAMP-CHECK: sampcheck.exe too. Its child is "sampcheck.exe -c"; run unsuspended, its first thread takes the
+ * loader lock and then cannot be woken while the server still counts it suspended, so the injected thread deadlocks. */
 static int ios_keep_suspend_for_samp( void )
 {
     TEB *teb = NtCurrentTeb();
     RTL_USER_PROCESS_PARAMETERS *pp = teb && teb->Peb ? teb->Peb->ProcessParameters : NULL;
-    static const char want[] = "gta_sa.exe";
+    static const char *const names[] = { "gta_sa.exe", "sampcheck.exe" };
     const WCHAR *path, *cl;
-    size_t len, base = 0, k, cllen;
+    size_t len, base = 0, k, n, cllen;
 
     if (!pp || !(path = pp->ImagePathName.Buffer) || !(cl = pp->CommandLine.Buffer)) return 0;
     len = pp->ImagePathName.Length / sizeof(WCHAR);
     for (k = 0; k < len; k++) if (path[k] == '\\' || path[k] == '/') base = k + 1;
-    if (len - base != sizeof(want) - 1) return 0;
-    for (k = 0; k < sizeof(want) - 1; k++)
+    for (n = 0; n < sizeof(names) / sizeof(names[0]); n++)
     {
-        WCHAR c = path[base + k];
-        if (c >= 'A' && c <= 'Z') c += 32;
-        if (c != (WCHAR)(unsigned char)want[k]) return 0;
+        for (k = 0; base + k < len && names[n][k]; k++)
+        {
+            WCHAR c = path[base + k];
+            if (c >= 'A' && c <= 'Z') c += 32;
+            if (c != (WCHAR)(unsigned char)names[n][k]) break;
+        }
+        if (!names[n][k] && base + k == len) break;
     }
+    if (n == sizeof(names) / sizeof(names[0])) return 0;
     cllen = pp->CommandLine.Length / sizeof(WCHAR);
     for (k = 0; k + 1 < cllen; k++)
         if (cl[k] == ' ' && cl[k + 1] == '-' && k + 2 < cllen && cl[k + 2] == 'c' &&
@@ -6583,7 +6589,7 @@ void server_init_process_done(void)
      * Force suspend=0 so the child proceeds immediately. */
     if (suspend && ios_keep_suspend_for_samp())
     {
-        dprintf(STDERR_FILENO, "[Wine init_done] keeping suspend=%d for SA-MP gta_sa.exe (launcher injects samp.dll, then resumes)\n", suspend);
+        dprintf(STDERR_FILENO, "[Wine init_done] keeping suspend=%d (SA-MP gta_sa.exe or sampcheck.exe: the parent injects, then resumes)\n", suspend);
     }
     else if (suspend)
     {

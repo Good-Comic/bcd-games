@@ -66,6 +66,7 @@ Statuses: TODO, COPIED (awaiting test), PORT-ONLY (awaiting test), TESTED, SAME,
 | 17.8 | sampcheck in the tree; reports values and no stale error codes (MAP: sampcheck-diag) | PORT-ONLY (awaiting test) |
 | 17.9 | SuspendThread stops a running thread with `real-suspend = 1`: user run, 2026-12-23 (MAP: samp-check-results) | TESTED |
 | 17.10 | A 32-bit caller's SuspendThread holds the thread when MADEIRA_REAL_SUSPEND is unset (MAP: samp-real-suspend) | PORT-ONLY (awaiting test) |
+| 17.11 | "sampcheck.exe -c" stays suspended like gta_sa.exe; its forced start deadlocked the remote thread on the loader lock (MAP: samp-check-suspend) | PORT-ONLY (awaiting test) |
 | 18 | Process lifetime monitoring | TODO |
 | 19 | Runtime optimizations | TODO |
 | 20 | Dedicated packaging | TODO |
