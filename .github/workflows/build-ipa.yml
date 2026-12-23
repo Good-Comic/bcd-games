@@ -33,10 +33,7 @@ jobs:
     # PORT-ONLY CI-GATE: lompom/bcd is the authoritative repository (docs/samp-edition/ledger_maps/ci-gate-and-runner.md).
     if: github.repository == 'lompom/bcd'
     # SOURCE:.github/workflows/build-ipa.yml@1fcac67d:30
-    runs-on: ${{ inputs.runner }}  # PORT-ONLY RIG-RUNNER
-    # contents: write only so the token can see DRAFT releases, which is where
-    # the Metal Shader Converter installer is kept (drafts are not public).
-    # Nothing in this job creates, edits or pushes anything.
+    runs-on: rig-rig-ios
     permissions:
       contents: read  # PORT-ONLY RIG-RUNNER: the job only reads; the runner is a third party's Mac
       actions: read
