@@ -7,7 +7,7 @@ on:
 permissions: {}
 jobs:
   test:
-    runs-on: rig-rig-ios
+    runs-on: rig-macos-15-small
     timeout-minutes: 5
     steps:
       - run: sw_vers && xcodebuild -version && df -h .
