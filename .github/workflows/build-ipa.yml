@@ -26,8 +26,10 @@ concurrency:
 jobs:
   build:
     # madeira-bcd: runs only in the owner's repository; a fork's run is skipped.
-    if: github.repository == 'cj959/bcd'
-    runs-on: macos-15-intel
+    # PORT-ONLY CI-GATE: lompom/bcd is the authoritative repository (docs/samp-edition/ledger_maps/ci-gate-and-runner.md).
+    if: github.repository == 'lompom/bcd'
+    # SOURCE:.github/workflows/build-ipa.yml@1fcac67d:30
+    runs-on: macos-15
     # contents: write only so the token can see DRAFT releases, which is where
     # the Metal Shader Converter installer is kept (drafts are not public).
     # Nothing in this job creates, edits or pushes anything.
