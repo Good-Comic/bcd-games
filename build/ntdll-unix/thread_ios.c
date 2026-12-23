@@ -2196,6 +2196,9 @@ void ios_thread_origin_report( unsigned int tid )
                     "or before the last %u threads)\n", tid, IOS_THREAD_ORIGIN_N );
 }
 
+/* PORT-ONLY SAMP-DIAG: thread id of the last thread made in another process */
+static volatile unsigned int ios_samp_remote_tid;
+
 /***********************************************************************
  *              NtCreateThreadEx   (NTDLL.@)
  */
@@ -2416,7 +2419,11 @@ NTSTATUS WINAPI NtCreateThreadEx( HANDLE *handle, ACCESS_MASK access, OBJECT_ATT
         call.create_thread.reserve   = stack_reserve;
         call.create_thread.commit    = stack_commit;
         status = server_queue_process_apc( process, &call, &result );
+        /* PORT-ONLY SAMP-DIAG */
+        ERR( "[samp-inject] remote thread create: apc=%#x result=%#x tid=%04x\n", (unsigned)status,
+             status ? 0 : (unsigned)result.create_thread.status, status ? 0 : (unsigned)result.create_thread.tid );
         if (status != STATUS_SUCCESS) return status;
+        if (!result.create_thread.status) ios_samp_remote_tid = result.create_thread.tid;
 
         if (!(status = result.create_thread.status))
         {
@@ -3779,6 +3786,14 @@ NTSTATUS WINAPI NtResumeThread( HANDLE handle, ULONG *count )
         {
             if (count) *count = reply->count;
         }
+        /* PORT-ONLY SAMP-DIAG: only after a remote thread was made */
+        if (ios_samp_remote_tid)
+        {
+            static int ios_samp_resumes;
+            if (ios_samp_resumes++ < 16)
+                ERR( "[samp-inject] resume: handle=%p status=%#x previous count=%u\n", handle, ret,
+                     ret ? 0 : (unsigned)reply->count );
+        }
     }
     SERVER_END_REQ;
     return ret;
@@ -3852,6 +3867,15 @@ NTSTATUS WINAPI NtTerminateThread( HANDLE handle, LONG exit_code )
 {
     unsigned int ret;
     BOOL self;
+
+    /* PORT-ONLY SAMP-DIAG: a LoadLibraryA thread exits with the module handle; 0 means the load failed.
+     * Pseudo-processes share one address space, so the creator's static is visible here. */
+    if (ios_samp_remote_tid && HandleToULong( NtCurrentTeb()->ClientId.UniqueThread ) == ios_samp_remote_tid &&
+        ios_terminate_is_self( handle ))
+    {
+        ERR( "[samp-inject] remote thread exit: LoadLibrary returned %#x\n", (unsigned)exit_code );
+        ios_samp_remote_tid = 0;
+    }
 
     /* iOS-Madeira ml805: name every thread death and WHO caused it.
      *
