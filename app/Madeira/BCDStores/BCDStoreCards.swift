@@ -47,7 +47,6 @@ struct BCDStoreCards: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            BCDItchCard()
             BCDEACard()
         }
         .onAppear { ui.focus = focus }

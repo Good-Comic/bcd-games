@@ -148,7 +148,7 @@ for needle in ('eaChanges,', 'eaAppeared()', 'eaBecameActive()', 'eaMerge(&games
                'if ea(.pause, id) { return }', 'if ea(.resume, id) { return }', 'if ea(.cancel, id) { return }',
                'if eaAccountAction(signIn: true, front) { return }', 'if eaAccountAction(signIn: false, front) { return }', 'eaRefresh()'):
     require(needle in store, f'BCDLiveStore: {needle}')
-require(re.search(r'case steam, epic, gog, itch, ea(, amazon)?, local', (app / 'BCDStore.swift').read_text()) is not None   # Porthole port, item 13
+require(re.search(r'case steam, epic, gog(, itch)?, ea(, amazon)?, local', (app / 'BCDStore.swift').read_text()) is not None   # Porthole port, item 13
         and 'case .ea: return "EA games"' in (app / 'BCDStore.swift').read_text(),
         'BCDStoreFront: ea')
 views = (app / 'BCDEA/BCDEAViews.swift').read_text()

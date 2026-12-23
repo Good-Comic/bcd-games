@@ -159,13 +159,8 @@
 		A1000F5C /* BCDEpic/BCDEpicCloudCore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000F5C /* BCDEpicCloudCore.swift */; };
 		A1000F5D /* BCDEpic/BCDEpicCloud.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000F5D /* BCDEpicCloud.swift */; };
 		A1000F5E /* BCDEpic/BCDGamePageLiveCloud.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000F5E /* BCDGamePageLiveCloud.swift */; };
-		A1F73001 /* SwiftItch/ItchAPI.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2F73001 /* ItchAPI.swift */; };
 		A1F73002 /* SwiftItch/ItchArchive.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2F73002 /* ItchArchive.swift */; };
-		A1F73003 /* SwiftItch/ItchInstall.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2F73003 /* ItchInstall.swift */; };
-		A1F73004 /* SwiftItch/ItchLibrary.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2F73004 /* ItchLibrary.swift */; };
 		A1F73005 /* SwiftItch/itch_7z.c in Sources */ = {isa = PBXBuildFile; fileRef = A2F73005 /* itch_7z.c */; };
-		A1F73007 /* BCDItch/BCDLiveStoreItch.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2F73007 /* BCDLiveStoreItch.swift */; };
-		A1F73008 /* BCDItch/BCDItchViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2F73008 /* BCDItchViews.swift */; };
 		A1F74001 /* SwiftEA/EAAPI.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2F74001 /* EAAPI.swift */; };
 		A1F74002 /* SwiftEA/EADownloader.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2F74002 /* EADownloader.swift */; };
 		A1F74003 /* SwiftEA/EAFormats.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2F74003 /* EAFormats.swift */; };
@@ -677,14 +672,9 @@
 		A2000F5C /* BCDEpicCloudCore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "BCDEpic/BCDEpicCloudCore.swift"; sourceTree = "<group>"; };
 		A2000F5D /* BCDEpicCloud.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "BCDEpic/BCDEpicCloud.swift"; sourceTree = "<group>"; };
 		A2000F5E /* BCDGamePageLiveCloud.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "BCDEpic/BCDGamePageLiveCloud.swift"; sourceTree = "<group>"; };
-		A2F73001 /* ItchAPI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SwiftItch/ItchAPI.swift"; sourceTree = "<group>"; };
 		A2F73002 /* ItchArchive.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SwiftItch/ItchArchive.swift"; sourceTree = "<group>"; };
-		A2F73003 /* ItchInstall.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SwiftItch/ItchInstall.swift"; sourceTree = "<group>"; };
-		A2F73004 /* ItchLibrary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SwiftItch/ItchLibrary.swift"; sourceTree = "<group>"; };
 		A2F73005 /* itch_7z.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = "SwiftItch/itch_7z.c"; sourceTree = "<group>"; };
 		A2F73006 /* itch_7z.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "SwiftItch/itch_7z.h"; sourceTree = "<group>"; };
-		A2F73007 /* BCDLiveStoreItch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "BCDItch/BCDLiveStoreItch.swift"; sourceTree = "<group>"; };
-		A2F73008 /* BCDItchViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "BCDItch/BCDItchViews.swift"; sourceTree = "<group>"; };
 		A2F74001 /* EAAPI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SwiftEA/EAAPI.swift"; sourceTree = "<group>"; };
 		A2F74002 /* EADownloader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SwiftEA/EADownloader.swift"; sourceTree = "<group>"; };
 		A2F74003 /* EAFormats.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SwiftEA/EAFormats.swift"; sourceTree = "<group>"; };
@@ -1274,14 +1264,9 @@
 				A2000F5C /* BCDEpicCloudCore.swift */,
 				A2000F5D /* BCDEpicCloud.swift */,
 				A2000F5E /* BCDGamePageLiveCloud.swift */,
-				A2F73001 /* ItchAPI.swift */,
 				A2F73002 /* ItchArchive.swift */,
-				A2F73003 /* ItchInstall.swift */,
-				A2F73004 /* ItchLibrary.swift */,
 				A2F73005 /* itch_7z.c */,
 				A2F73006 /* itch_7z.h */,
-				A2F73007 /* BCDLiveStoreItch.swift */,
-				A2F73008 /* BCDItchViews.swift */,
 				A2F74001 /* EAAPI.swift */,
 				A2F74002 /* EADownloader.swift */,
 				A2F74003 /* EAFormats.swift */,
@@ -1979,13 +1964,8 @@
 				A1000F5C /* BCDEpic/BCDEpicCloudCore.swift in Sources */,
 				A1000F5D /* BCDEpic/BCDEpicCloud.swift in Sources */,
 				A1000F5E /* BCDEpic/BCDGamePageLiveCloud.swift in Sources */,
-				A1F73001 /* SwiftItch/ItchAPI.swift in Sources */,
 				A1F73002 /* SwiftItch/ItchArchive.swift in Sources */,
-				A1F73003 /* SwiftItch/ItchInstall.swift in Sources */,
-				A1F73004 /* SwiftItch/ItchLibrary.swift in Sources */,
 				A1F73005 /* SwiftItch/itch_7z.c in Sources */,
-				A1F73007 /* BCDItch/BCDLiveStoreItch.swift in Sources */,
-				A1F73008 /* BCDItch/BCDItchViews.swift in Sources */,
 				A1F74001 /* SwiftEA/EAAPI.swift in Sources */,
 				A1F74002 /* SwiftEA/EADownloader.swift in Sources */,
 				A1F74003 /* SwiftEA/EAFormats.swift in Sources */,

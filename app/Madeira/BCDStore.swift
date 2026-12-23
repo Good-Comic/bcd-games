@@ -16,13 +16,12 @@ import SwiftUI
 // MARK: - What the interface shows
 
 enum BCDStoreFront: String, CaseIterable, Codable, Hashable {
-    case steam, epic, gog, itch, ea, local
+    case steam, epic, gog, ea, local
     var title: String {
         switch self {
         case .steam: return "Steam"
         case .epic: return "Epic Games"
         case .gog: return "GOG"
-        case .itch: return "itch.io"
         case .ea: return "EA games"
         case .local: return "Local"
         }
@@ -174,11 +173,9 @@ struct BCDSystemStatus: Hashable {
     func addGameFromFiles()
     func refreshLibrary()
     /// A store's own tool (itch.io's Find a game); the stores that have none do nothing.
-    func openStoreTool(_ store: BCDStoreFront)
 }
 
 extension BCDActions {
-    func openStoreTool(_ store: BCDStoreFront) {}
 }
 
 // MARK: - The store

@@ -177,7 +177,7 @@ struct BCDMemorySettings<Backend: BCDMemoryBackend>: View {
                                     choices: BCDBackgroundRows.choices(current: backend.backgroundGame, steps: BCDBackgroundRows.gameSteps),
                                     value: backend.backgroundGame) { backend.setBackgroundGame($0) }
                 BCDSettingsValueRow(id: BCDSettingsID.control(.memory, "background-download"), title: "Keep downloads running",
-                                    note: "A Steam, Epic, GOG, EA or itch.io download goes on for this long after you leave BCD, where iOS would otherwise stop it. iOS 26 and later often keeps a download going by itself.",
+                                    note: "A Steam, Epic, GOG or EA download goes on for this long after you leave BCD, where iOS would otherwise stop it. iOS 26 and later often keeps a download going by itself.",
                                     choices: BCDBackgroundRows.choices(current: backend.backgroundDownload, steps: BCDBackgroundRows.downloadSteps),
                                     value: backend.backgroundDownload) { backend.setBackgroundDownload($0) }
                 BCDSettingsValueRow(id: BCDSettingsID.control(.memory, "background-cpu"), title: BCDBackgroundCPU.title, note: BCDBackgroundCPU.note,

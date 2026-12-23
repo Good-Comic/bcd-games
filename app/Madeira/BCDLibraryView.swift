@@ -49,7 +49,6 @@ struct BCDLibraryView: View {
                 VStack(alignment: .leading, spacing: 16) {
                     if let launcher { BCDLauncherPanel(spec: launcher) }   // a launcher's chip (Battle.net, EA app): its Install / Open card, no games
                     notices
-                    BCDLibraryItchTool(filter: filter, query: query)
                     savesNotice
                     if BCDInterfaceDesign.isEdition && !query.isEmpty && !shown.isEmpty {
                         Text(shown.count == 1 ? "1 match" : "\(shown.count) matches")
@@ -506,7 +505,6 @@ struct BCDDuoLibraryView: View {
                 VStack(alignment: .leading, spacing: 16) {
                     if let launcher { BCDLauncherPanel(spec: launcher) }   // a launcher's chip (Battle.net, EA app): its Install / Open card, no games
                     notices
-                    BCDLibraryItchTool(filter: filter, query: query)
                     savesNotice
                     if BCDInterfaceDesign.isEdition && !query.isEmpty && !shown.isEmpty {
                         Text(shown.count == 1 ? "1 match" : "\(shown.count) matches")
@@ -813,45 +811,6 @@ struct BCDDuoLibraryView: View {
 private struct BCDDuoLibraryGame: Identifiable {
     let game: BCDGame
     var id: String { "library.game." + game.id }
-}
-
-/// Shared store controls so the native Duo library offers the same actions as the original layout.
-private struct BCDLibraryItchTool: View {
-    @EnvironmentObject private var store: BCDStore
-    let filter: BCDLibraryFilter
-    let query: String
-
-    var body: some View {
-        let signedIn = store.accounts.contains { $0.store == .itch && $0.name != nil }
-        if filter == .store(.itch), signedIn, query.isEmpty {
-            Button { store.actions?.openStoreTool(.itch) } label: {
-                HStack(spacing: 14) {
-                    Image(systemName: "magnifyingglass.circle.fill").font(.system(size: 28, weight: .semibold))
-                        .foregroundStyle(BCDStyle.lavender)
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text("Find a game on itch.io").font(BCDStyle.heading(17))
-                        Text("Search itch.io or paste a game's link, add a free game to this library and install it here.")
-                            .font(BCDStyle.body(14)).foregroundStyle(BCDStyle.textSoft)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    Spacer(minLength: 8)
-                    Image(systemName: "chevron.right").font(.system(size: 13, weight: .bold)).foregroundStyle(BCDStyle.textSoft)
-                }
-                .padding(16)
-                .frame(maxWidth: 620, alignment: .leading)
-                .background(BCDStyle.surface, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(BCDStyle.glow, lineWidth: 1))
-            }
-            .buttonStyle(.plain)
-            .bcdFocusable("library.itch.find", cornerRadius: 18) { store.actions?.openStoreTool(.itch) }
-            if store.count(.itch) == 0 {
-                Text("No Windows games yet. Games you buy or claim on itch.io show here, and so do the games in your itch.io collections. Refresh reads the account's list again.")
-                    .font(BCDStyle.body(14)).foregroundStyle(BCDStyle.textSoft)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-        }
-    }
-
 }
 
 /// A wide library shows the full filter row. If any category would be cut off,

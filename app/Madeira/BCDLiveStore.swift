@@ -78,7 +78,6 @@ import os
             SteamSignInModel.shared.$accountName.map { _ in () }.eraseToAnyPublisher(),
             gogChanges,
             epicChanges,
-            itchChanges,   // BCDItch/BCDLiveStoreItch.swift: says something only once itch.io is in use
             eaChanges,     // BCDEA/BCDLiveStoreEA.swift: only while the experimental EA store is switched on
             // Steam for Windows (experimental; BCDSteamDesktopLive.swift): its switch was turned, or its client was installed.
             NotificationCenter.default.publisher(for: SteamDesktop.didChange).map { _ in () }.eraseToAnyPublisher(),
@@ -173,7 +172,6 @@ import os
     func libraryAppeared() {
         SteamGamesModel.shared.refresh()
         if SteamOwnedLibrary.enabled { SteamOwnedLibrary.shared.start(); SteamOwnedLibrary.shared.reconcileSession() }
-        itchAppeared()
         eaAppeared()
         rebuild()
         refreshSystem()
@@ -186,7 +184,6 @@ import os
     func becameActive() {
         SteamGamesModel.shared.refresh()
         if SteamOwnedLibrary.enabled { SteamOwnedLibrary.shared.reconcileSession(); SteamOwnedLibrary.shared.refreshAfterForeground() }
-        itchBecameActive()
         eaBecameActive()
         refreshSystem()
     }
@@ -256,13 +253,12 @@ import os
         }
         gogMerge(&games)
         epicMerge(&games)
-        itchMerge(&games)
         eaMerge(&games)
         games.sort { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
         if store.games != games { store.games = games }
 
         let downloads = downloadList(names: names) + gogDownloads() + epicDownloads()
-        let allDownloads = downloads + itchDownloads() + eaDownloads()   // itch.io's and the EA store's downloads (BCDItch/, BCDEA/)
+        let allDownloads = downloads + eaDownloads()   // the EA store's downloads (BCDEA/)
         if store.downloads != allDownloads { store.downloads = allDownloads }
         let today = finished.filter { Calendar.current.isDateInToday($0.finished) }
         if store.finishedToday != today { store.finishedToday = today }
@@ -270,7 +266,7 @@ import os
             BCDAccount(store: .steam, name: SteamSignInModel.shared.accountName, available: SteamSignIn.isEnabled || MadeiraDock.enabled),
             epicAccount(),
             gogAccount(),
-        ] + itchAccounts() + eaAccounts()
+        ] + eaAccounts()
         if store.accounts != accounts { store.accounts = accounts }
         noteSavesDiffer()
         refreshStorage()
@@ -644,7 +640,6 @@ import os
         startingGame = game.id
         if let entry = gogPlayEntry(game) { begin(entry, launch); return }
         if let entry = epicPlayEntry(game) { begin(entry, launch); return }
-        if let entry = itchPlayEntry(game) { begin(entry, launch); return }
         if let entry = eaPlayEntry(game) { begin(entry, launch); return }
         let library = LibraryModel.shared
         switch BCDLiveID.parse(game.id) {
@@ -705,7 +700,6 @@ import os
     func install(_ game: BCDGame, place: BCDInstallPlace) {
         if gog(.install, game.id) { return }
         if epic(.install, game.id, place: place) { return }
-        if itch(.install, game.id) { return }
         if ea(.install, game.id) { return }
         // A game from Files is added, not installed.
         guard case .steam(let appID)? = BCDLiveID.parse(game.id) else { return }
@@ -726,7 +720,6 @@ import os
     func update(_ game: BCDGame) {
         if gog(.update, game.id) { return }
         if epic(.update, game.id) { return }
-        if itch(.update, game.id) { return }
         if ea(.update, game.id) { return }
         guard case .steam(let appID)? = BCDLiveID.parse(game.id) else { return }
         download(appID)
@@ -767,7 +760,6 @@ import os
     func uninstall(_ game: BCDGame) {
         if gog(.uninstall, game.id) { return }
         if epic(.uninstall, game.id) { return }
-        if itch(.uninstall, game.id) { return }
         if ea(.uninstall, game.id) { return }
         switch BCDLiveID.parse(game.id) {
         case .steam(let appID)?:
@@ -790,7 +782,6 @@ import os
     func pauseDownload(_ id: String) {
         if gog(.pause, id) { return }
         if epic(.pause, id) { return }
-        if itch(.pause, id) { return }
         if ea(.pause, id) { return }
         guard case .steam(let appID)? = BCDLiveID.parse(id) else { return }
         SteamOwnedLibrary.shared.pause(appID)
@@ -799,7 +790,6 @@ import os
     func resumeDownload(_ id: String) {
         if gog(.resume, id) { return }
         if epic(.resume, id) { return }
-        if itch(.resume, id) { return }
         if ea(.resume, id) { return }
         guard case .steam(let appID)? = BCDLiveID.parse(id) else { return }
         download(appID)
@@ -810,7 +800,6 @@ import os
     func cancelDownload(_ id: String) {
         if gog(.cancel, id) { return }
         if epic(.cancel, id) { return }
-        if itch(.cancel, id) { return }
         if ea(.cancel, id) { return }
         guard case .steam(let appID)? = BCDLiveID.parse(id) else { return }
         SteamOwnedLibrary.shared.cancelInstall(appID, installed: SteamGamesModel.shared.games.contains { $0.id == appID })
@@ -840,7 +829,6 @@ import os
     func signIn(_ front: BCDStoreFront) {
         if gogAccountAction(signIn: true, front) { return }
         if epicAccountAction(signIn: true, front) { return }
-        if itchAccountAction(signIn: true, front) { return }
         if eaAccountAction(signIn: true, front) { return }
         guard front == .steam else { return }
         settled { [weak self] in self?.sheet = .steamSignIn }
@@ -849,18 +837,12 @@ import os
     func signOut(_ front: BCDStoreFront) {
         if gogAccountAction(signIn: false, front) { return }
         if epicAccountAction(signIn: false, front) { return }
-        if itchAccountAction(signIn: false, front) { return }
         if eaAccountAction(signIn: false, front) { return }
         guard front == .steam else { return }
         SteamSignInModel.shared.signOut()
     }
 
     func addGameFromFiles() { settled { [weak self] in self?.sheet = .addGame } }
-
-    /// A store's own tool, over the library (itch.io's Find a game).
-    func openStoreTool(_ store: BCDStoreFront) {
-        if store == .itch { presentItchFind() }
-    }
 
     /// Shows one of BCD's sheets once nothing covers the interface (the sheets of the stores added after GOG and Epic).
     func present(_ sheet: BCDLiveSheet) { settled { [weak self] in self?.sheet = sheet } }
@@ -869,7 +851,6 @@ import os
         Task { await SteamGamesModel.refreshAll() }
         gogRefresh()
         epicRefresh()
-        itchRefresh()
         eaRefresh()
         rebuild()
     }
@@ -882,16 +863,12 @@ enum BCDLiveSheet: Identifiable {
     case addGame
     /// A game's page (the "+" flow, and a Steam Cloud choice).
     case details(LibraryEntry)
-    /// itch.io's API key (BCDItch/BCDItchViews.swift) and its Find a game.
-    case itchKey, itchFind
 
     var id: String {
         switch self {
         case .steamSignIn: return "steam-sign-in"
         case .addGame: return "add-game"
         case .details(let entry): return "details." + entry.id.uuidString
-        case .itchKey: return "itch-key"
-        case .itchFind: return "itch-find"
         }
     }
 }

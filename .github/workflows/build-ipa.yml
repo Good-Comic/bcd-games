@@ -495,14 +495,7 @@ jobs:
         continue-on-error: true
         run: python3 tests/host/check-epic-mask.py
 
-      # itch.io in BCD (app/Madeira/SwiftItch/, BCDItch/, docs/ITCH.md): licence headers, the project, the device-only Keychain item, no key in a log line,
-      # itch.io inert until the player signs in, the hooks; and the real sources compiled on the host: itch.io's answers, which upload installs, which program
-      # starts, installers, and the zip unpacker on archives made here (ZIP64, a damaged CRC, names that leave the folder, symbolic links). Synthetic replies
-      # only: itch.io is never contacted. The .7z reader (itch_7z.c) is compiled under the sanitizers against every fixture and a fuzz of damaged archives.
-      - name: Check itch.io
-        if: ${{ !inputs.skip_checks }}
-        continue-on-error: true
-        run: python3 tests/host/check-itch.py --require-swift
+      # The .7z reader (itch_7z.c, used by mod import) is compiled under the sanitizers against every fixture and a fuzz of damaged archives.
       - name: Check itch.io's .7z reader
         if: ${{ !inputs.skip_checks }}
         continue-on-error: true

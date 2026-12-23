@@ -288,8 +288,8 @@ assert 'static let key = "low-graphics-tip"' in apply_src and 'enum BCDGraphicsT
 _live = (app / 'BCDLiveStore.swift').read_text()
 _front = (app / 'BCDLiveFrontEnd.swift').read_text()
 _start = _live[_live.index('    private func start(_ game: BCDGame) {'):_live.index('    /// A start: a heavy game\'s one-time graphics tip first')]
-# round 632: itch.io's and EA's starts (itchPlayEntry, eaPlayEntry) go through begin() too, as GOG's and Epic's (check-bcd-live.py names each)
-assert _start.count('begin(entry, launch)') == 6 and 'launch(entry)' not in _start.replace('begin(entry, launch)', ''), _start
+# round 632: EA's start (eaPlayEntry) go through begin() too, as GOG's and Epic's (check-bcd-live.py names each)
+assert _start.count('begin(entry, launch)') == 5 and 'launch(entry)' not in _start.replace('begin(entry, launch)', ''), _start
 assert 'if BCDGraphicsTip.due(entry) {' in _live and 'BCDGraphicsTip.markShown(entry)' in _live and 'launch?(entry)' in _live
 assert '.alert(BCDGraphicsTip.title, isPresented:' in _front and 'Button("OK") { live.graphicsTipAnswered() }' in _front
 assert 'Very Low' in apply_src and 'AMD FSR' in apply_src and 'set it to Performance.' in apply_src and '30 FPS' in apply_src

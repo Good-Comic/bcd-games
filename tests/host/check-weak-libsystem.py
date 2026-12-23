@@ -84,7 +84,6 @@ sites = {
     "app/Madeira/BCDGOG/BCDGOGAuth.swift": "now.addingTimeInterval(300).timeIntervalSinceReferenceDate >= expires.timeIntervalSinceReferenceDate",
     "app/Madeira/StikJITHelper.swift": "Date().timeIntervalSinceReferenceDate >= deadline.timeIntervalSinceReferenceDate",
     "app/Madeira/GameRecommendationsSource.swift": "now.timeIntervalSinceReferenceDate >= lastChecked.timeIntervalSinceReferenceDate",
-    "app/Madeira/SwiftItch/ItchInstall.swift": "made.timeIntervalSinceReferenceDate >= since.addingTimeInterval(-60).timeIntervalSinceReferenceDate",
 }
 for f, line in sites.items():
     check(f"{f}: compares the Dates' timeIntervalSinceReferenceDate, not Date <= or >=", line in (R / f).read_text())
