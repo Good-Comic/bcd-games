@@ -7604,6 +7604,7 @@ jobs:
           rm -f "$APP"/*-windows/d3d12.dll "$APP"/*-windows/d3d12core.dll "$APP"/*-windows/madeira_d3d12.dll "$APP"/*-windows/d3d12-*.exe  # PORT-ONLY STRIP-DX12
           rm -f "$APP/soundfont/TimGM6mb.sf2"  # PORT-ONLY STRIP-MIDI
           rm -f "$APP/fonts-ja/NotoSansJP-Regular.otf"  # PORT-ONLY STRIP-JAFONT
+          rm -f "$APP/arm64ec-windows/controller-test-x64.exe" "$APP/arm64ec-windows/d3d9-cube-x64.exe" "$APP/arm64ec-windows/d3d10-cube-x64.exe" "$APP/arm64ec-windows/d3d11-cube-x64.exe" "$APP/arm64ec-windows/frametime-test-x64.exe" "$APP/arm64ec-windows/gl-test-x64.exe" "$APP/arm64ec-windows/input-test-x64.exe" "$APP/arm64ec-windows/midi-test-x64.exe" "$APP/arm64ec-windows/resolution-test-x64.exe" "$APP/arm64ec-windows/sound-test-x64.exe" "$APP/arm64ec-windows/video-test-x64.exe" "$APP/arm64ec-windows/vulkan-test-x64.exe"  # PORT-ONLY STRIP-X64TESTS
 
       # PORT-ONLY SAMP-STRIP-GFX: nothing left over from a cache or an earlier step may reach the package.
       - name: SAMP - verify no OpenGL or Vulkan libraries in the app

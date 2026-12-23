@@ -23,6 +23,7 @@ Statuses: TODO, COPIED (awaiting test), PORT-ONLY (awaiting test), TESTED, SAME,
 | 8.1 | Stop building and bundling the x64 LuaJIT replacements for LOVE games (MAP: strip-luajit) | PORT-ONLY (awaiting test) |
 | 8.2 | Stop building and bundling the ICU libraries for 64-bit Qt 6 programs (MAP: strip-icu) | PORT-ONLY (awaiting test) |
 | 8.3 | Remove the Japanese locale font from the packaged app (MAP: strip-japanese-font) | PORT-ONLY (awaiting test) |
+| 8.4 | Remove the 64-bit Start menu test programs from the packaged app (MAP: strip-x64-tests) | PORT-ONLY (awaiting test) |
 | 9 | Wine configuration | TODO |
 | 10 | FEX configuration | TODO |
 | 11 | DXMT and graphics configuration | TODO |
