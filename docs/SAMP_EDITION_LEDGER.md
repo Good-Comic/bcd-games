@@ -13,7 +13,7 @@ Statuses: TODO, COPIED (awaiting test), PORT-ONLY (awaiting test), TESTED, SAME,
 | 4.1 | Workflow repository gate accepts lompom/bcd (MAP: ci-gate-and-runner). Job started: run 51212137909 | TESTED |
 | 4.2 | Runner restored to arm64 macos-15 (MAP: ci-gate-and-runner) | COPIED (awaiting test) |
 | 4.3 | Submodule contents equal the vendored copy of the old pins (MAP: submodule-equivalence) | SAME |
-| 4.4 | i386 farm build must be fatal and verified: GTA SA is 32-bit, step is continue-on-error | TODO |
+| 4.4 | i386 farm build is fatal, and prints its log on failure (MAP: fatal-i386) | PORT-ONLY (awaiting test) |
 | 4.5 | .gitmodules names branches that do not exist on the FEX, wine, dxmt remotes (only main) | TODO |
 | 4.6 | Last green run warned: cnc-ddraw, d3d8to9 differ from SHA256SUMS (need for GTA SA not checked) | TODO |
 | 4.7 | Remove tracked dxcompiler-optin.dll before the package check, which failed on it (MAP: fix-dxc-check) | PORT-ONLY (awaiting test) |
