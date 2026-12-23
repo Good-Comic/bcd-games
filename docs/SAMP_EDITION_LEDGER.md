@@ -10,7 +10,7 @@ Statuses: TODO, COPIED (awaiting test), PORT-ONLY (awaiting test), TESTED, SAME,
 | 2 | Build environment audit. CI is GitHub Actions; no macOS/Xcode in the agent container | TODO |
 | 3 | IPA build pipeline audit. Inputs, submodules, run history done (MAP: ci-gate-and-runner); 944 steps not all audited | TODO |
 | 4 | IPA dependency repairs | TODO |
-| 4.1 | Workflow repository gate accepts lompom/bcd (MAP: ci-gate-and-runner) | PORT-ONLY (awaiting test) |
+| 4.1 | Workflow repository gate accepts lompom/bcd (MAP: ci-gate-and-runner). Job started: run 51212137909 | TESTED |
 | 4.2 | Runner restored to arm64 macos-15 (MAP: ci-gate-and-runner) | COPIED (awaiting test) |
 | 4.3 | Submodule contents equal the vendored copy of the old pins (MAP: submodule-equivalence) | SAME |
 | 4.4 | i386 farm build must be fatal and verified: GTA SA is 32-bit, step is continue-on-error | TODO |
@@ -18,11 +18,12 @@ Statuses: TODO, COPIED (awaiting test), PORT-ONLY (awaiting test), TESTED, SAME,
 | 4.6 | Last green run warned: cnc-ddraw, d3d8to9 differ from SHA256SUMS (need for GTA SA not checked) | TODO |
 | 5 | IPA compilation and packaging | TODO |
 | 6 | General BCD build baseline | TODO |
-| 7 | SA-MP dependency inventory | TODO |
+| 7 | SA-MP dependency inventory (MAP: dependency-inventory), first pass only | TODO |
 | 8 | Dedicated runtime configuration | TODO |
 | 9 | Wine configuration | TODO |
 | 10 | FEX configuration | TODO |
 | 11 | DXMT and graphics configuration | TODO |
+| 11.1 | Stop building and bundling OpenGL and Vulkan libraries (MAP: strip-gl-vulkan) | PORT-ONLY (awaiting test) |
 | 12 | Audio configuration | TODO |
 | 13 | Input configuration | TODO |
 | 14 | Networking configuration | TODO |
