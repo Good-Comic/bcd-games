@@ -58,16 +58,16 @@ Statuses: TODO, COPIED (awaiting test), PORT-ONLY (awaiting test), TESTED, SAME,
 | 17 | Live process targeting. Prior work: samp.exe remote write/thread commits, unverified | TODO |
 | 17.1 | samp.exe remote write: accept the target-window address wow64 passes (MAP: samp-remote-write) | PORT-ONLY (awaiting test) |
 | 17.2 | Log remote thread creation, resume and LoadLibrary result (MAP: samp-inject-diag) | PORT-ONLY (awaiting test) |
-| 17.3 | VirtualProtect with a read-only OldProtect pointer returns an error instead of faulting in the syscall (MAP: samp-readonly-oldprot) | PORT-ONLY (awaiting test) |
+| 17.3 | VirtualProtect with a read-only OldProtect pointer returns an error instead of faulting in the syscall (MAP: samp-readonly-oldprot) | TESTED |
 | 17.4 | Hold samp.exe's resume until LoadLibrary ends; OldProtect check uses the host page (MAP: samp-resume-wait) | PORT-ONLY (awaiting test) |
-| 17.5 | 32-bit programs write their own code with WriteProcessMemory by default (MAP: samp-check-fixes) | PORT-ONLY (awaiting test) |
-| 17.6 | sampcheck.exe takes the samp.exe cross-process write path (MAP: samp-check-fixes) | PORT-ONLY (awaiting test) |
+| 17.5 | 32-bit programs write their own code with WriteProcessMemory by default (MAP: samp-check-fixes) | TESTED |
+| 17.6 | sampcheck.exe takes the samp.exe cross-process write path (MAP: samp-check-fixes) | TESTED |
 | 17.7 | SuspendThread does not stop a running thread; GetThreadContext, hardware breakpoint fail (MAP: samp-check-fixes). Remaining: hardware breakpoint (suspend: 17.9, 17.10; context: 17.12) | TODO |
-| 17.8 | sampcheck in the tree; reports values and no stale error codes (MAP: sampcheck-diag) | PORT-ONLY (awaiting test) |
+| 17.8 | sampcheck in the tree; reports values and no stale error codes (MAP: sampcheck-diag) | TESTED |
 | 17.9 | SuspendThread stops a running thread with `real-suspend = 1`: user run, 2026-12-23 (MAP: samp-check-results) | TESTED |
 | 17.10 | A 32-bit caller's SuspendThread holds the thread when MADEIRA_REAL_SUSPEND is unset (MAP: samp-real-suspend) | PORT-ONLY (awaiting test) |
-| 17.11 | "sampcheck.exe -c" stays suspended like gta_sa.exe; its forced start deadlocked the remote thread on the loader lock (MAP: samp-check-suspend) | PORT-ONLY (awaiting test) |
-| 17.12 | GetThreadContext reads registers of a thread running 32-bit code (MAP: samp-wow-context) | PORT-ONLY (awaiting test) |
+| 17.11 | "sampcheck.exe -c" stays suspended like gta_sa.exe; its forced start deadlocked the remote thread on the loader lock (MAP: samp-check-suspend) | TESTED |
+| 17.12 | GetThreadContext reads registers of a thread running 32-bit code (MAP: samp-wow-context) | TESTED |
 | 18 | Process lifetime monitoring | TODO |
 | 19 | Runtime optimizations | TODO |
 | 20 | Dedicated packaging | TODO |
