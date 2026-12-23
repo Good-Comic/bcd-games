@@ -42744,7 +42744,8 @@ NTSTATUS WINAPI NtProtectVirtualMemory( HANDLE process, PVOID *addr_ptr, SIZE_T 
      * after the change. The store is a host fault inside this call, and the thread does not recover from it
      * (SA-MP's BASS.dll: LoadLibrary never returned). Refuse before anything changes. */
     view = find_view( old_prot, sizeof(*old_prot) );
-    if (view && !(get_page_vprot( old_prot ) & (VPROT_WRITE | VPROT_WRITECOPY)))
+    /* the whole host page: one writable guest page keeps all of it writable, and that store succeeds */
+    if (view && !(get_host_page_vprot( old_prot ) & (VPROT_WRITE | VPROT_WRITECOPY)))
     {
         static int ios_ro_said;
         if (ios_ro_said++ < 8)
@@ -45437,7 +45438,7 @@ NTSTATUS WINAPI NtReadVirtualMemory( HANDLE process, const void *addr, void *buf
  * LoadLibrary thread. Pseudo-processes share one address space, so the write is a copy to
  * (guest base of the target + guest address). Scoped to a caller named samp.exe and a target that is a
  * 32-bit pseudo-process (it has a guest base); everything else keeps the old server path. */
-static int ios_caller_is_samp_exe( void )
+int ios_caller_is_samp_exe( void )
 {
     static const char want[] = "samp.exe";
     TEB *teb = NtCurrentTeb();

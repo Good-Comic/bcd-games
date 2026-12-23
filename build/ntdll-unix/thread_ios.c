@@ -2198,6 +2198,24 @@ void ios_thread_origin_report( unsigned int tid )
 
 /* PORT-ONLY SAMP-DIAG: thread id of the last thread made in another process */
 static volatile unsigned int ios_samp_remote_tid;
+static volatile unsigned int ios_samp_remote_pid;
+extern int ios_caller_is_samp_exe( void );   /* virtual_ios.c */
+
+/* PORT-ONLY SAMP-WAIT: samp.exe resumes the game after about 2 s even when samp.dll is still loading
+ * (slow under emulation). Hold the resume of another thread of that process until the LoadLibrary thread
+ * has exited, for 60 s at most. */
+static void ios_samp_wait_before_resume( HANDLE handle )
+{
+    THREAD_BASIC_INFORMATION tbi;
+    unsigned int ms;
+
+    if (!ios_samp_remote_tid || !ios_caller_is_samp_exe()) return;
+    if (NtQueryInformationThread( handle, ThreadBasicInformation, &tbi, sizeof(tbi), NULL )) return;
+    if (HandleToULong( tbi.ClientId.UniqueProcess ) != ios_samp_remote_pid ||
+        HandleToULong( tbi.ClientId.UniqueThread ) == ios_samp_remote_tid) return;
+    for (ms = 0; ios_samp_remote_tid && ms < 60000; ms += 10) usleep( 10000 );
+    ERR( "[samp-inject] resume held %u ms for LoadLibrary (%s)\n", ms, ios_samp_remote_tid ? "gave up" : "finished" );
+}
 
 /***********************************************************************
  *              NtCreateThreadEx   (NTDLL.@)
@@ -2423,7 +2441,11 @@ NTSTATUS WINAPI NtCreateThreadEx( HANDLE *handle, ACCESS_MASK access, OBJECT_ATT
         ERR( "[samp-inject] remote thread create: apc=%#x result=%#x tid=%04x\n", (unsigned)status,
              status ? 0 : (unsigned)result.create_thread.status, status ? 0 : (unsigned)result.create_thread.tid );
         if (status != STATUS_SUCCESS) return status;
-        if (!result.create_thread.status) ios_samp_remote_tid = result.create_thread.tid;
+        if (!result.create_thread.status)
+        {
+            ios_samp_remote_pid = result.create_thread.pid;
+            ios_samp_remote_tid = result.create_thread.tid;
+        }
 
         if (!(status = result.create_thread.status))
         {
@@ -3778,6 +3800,8 @@ NTSTATUS WINAPI NtSuspendThread( HANDLE handle, ULONG *count )
 NTSTATUS WINAPI NtResumeThread( HANDLE handle, ULONG *count )
 {
     unsigned int ret;
+
+    ios_samp_wait_before_resume( handle );
 
     SERVER_START_REQ( resume_thread )
     {
