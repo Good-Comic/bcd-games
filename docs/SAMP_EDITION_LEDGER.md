@@ -63,6 +63,7 @@ Statuses: TODO, COPIED (awaiting test), PORT-ONLY (awaiting test), TESTED, SAME,
 | 17.5 | 32-bit programs write their own code with WriteProcessMemory by default (MAP: samp-check-fixes) | PORT-ONLY (awaiting test) |
 | 17.6 | sampcheck.exe takes the samp.exe cross-process write path (MAP: samp-check-fixes) | PORT-ONLY (awaiting test) |
 | 17.7 | SuspendThread does not stop a running thread; GetThreadContext, hardware breakpoint fail (MAP: samp-check-fixes) | TODO |
+| 17.8 | sampcheck in the tree; reports values and no stale error codes (MAP: sampcheck-diag) | PORT-ONLY (awaiting test) |
 | 18 | Process lifetime monitoring | TODO |
 | 19 | Runtime optimizations | TODO |
 | 20 | Dedicated packaging | TODO |
