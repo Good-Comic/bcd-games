@@ -16,6 +16,7 @@ Statuses: TODO, COPIED (awaiting test), PORT-ONLY (awaiting test), TESTED, SAME,
 | 4.4 | i386 farm build must be fatal and verified: GTA SA is 32-bit, step is continue-on-error | TODO |
 | 4.5 | .gitmodules names branches that do not exist on the FEX, wine, dxmt remotes (only main) | TODO |
 | 4.6 | Last green run warned: cnc-ddraw, d3d8to9 differ from SHA256SUMS (need for GTA SA not checked) | TODO |
+| 4.7 | Remove tracked dxcompiler-optin.dll before the package check, which failed on it (MAP: fix-dxc-check) | PORT-ONLY (awaiting test) |
 | 5 | IPA compilation and packaging | TODO |
 | 6 | General BCD build baseline | TODO |
 | 7 | SA-MP dependency inventory (MAP: dependency-inventory), first pass only | TODO |
@@ -25,6 +26,7 @@ Statuses: TODO, COPIED (awaiting test), PORT-ONLY (awaiting test), TESTED, SAME,
 | 8.3 | Remove the Japanese locale font from the packaged app (MAP: strip-japanese-font) | PORT-ONLY (awaiting test) |
 | 8.4 | Remove the 64-bit Start menu test programs from the packaged app (MAP: strip-x64-tests) | PORT-ONLY (awaiting test) |
 | 8.5 | Stop building what the package no longer carries; verify the 32-bit DLL set (MAP: strip-build-steps) | PORT-ONLY (awaiting test) |
+| 8.6 | Stop building Dock host, BCD Host, system tests; stop fetching x64 VC++ runtime (MAP: strip-x64-extras) | PORT-ONLY (awaiting test) |
 | 9 | Wine configuration | TODO |
 | 9.1 | Remove the x64 (ARM64EC) Wine set from the packaged app (MAP: strip-arm64ec) | PORT-ONLY (awaiting test) |
 | 10 | FEX configuration | TODO |

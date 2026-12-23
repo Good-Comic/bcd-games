@@ -3659,59 +3659,6 @@ jobs:
 
       # Upstream's Madeira Dock (Steam library helper): dockhost.exe is a build
       # output; without it the Dock stays hidden, so a failure here only warns.
-      - name: Build Madeira Dock host
-        continue-on-error: true
-        run: |
-          # env.MADEIRA_DOCK_GAME_SCM = 1: a service manager in the game session
-          python3 tools/patch-dock-game-scm.py madeira-dock/src/launch.c || echo "::warning::Dock game-session service manager patch not applied"
-          # env.MADEIRA_DOCK_KEEP_ALIVE = <exe>;<exe>: hold the session while a self-updating launcher restarts
-          python3 tools/patch-dock-keep-alive.py madeira-dock/src/launch.c || echo "::warning::Dock keep-alive patch not applied"
-          # night round 2026-11-11 (X2 S2; Control G2CRAR): env.MADEIRA_DOCK_KEEP_ALIVE = * holds the session while a program of the game's install folder runs
-          python3 tests/host/check-dock-keep-alive-tree.py
-          python3 tools/patch-dock-keep-alive-tree.py madeira-dock/src/launch.c || echo "::warning::Dock keep-alive tree patch not applied"
-          # round 624 (Steam 113): the published values read back while the game starts; env.MADEIRA_DOCK_PUMP_MS / _REASSERT experiments
-          python3 tools/patch-dock-steam-readback.py madeira-dock/src/launch.c || echo "::warning::Dock Steam readback patch not applied"
-          # night round 2026-11-11 (X2 S1 + S4b; K7QKB6, 25C9NT, 9HEY99, NR2WGS, KQMTVT): the discovery entries are mirrored into the 32-bit registry view (HKCU
-          # Software\Wow6432Node when the prefix has it) and steam_api's five calls are replayed and reported; env.MADEIRA_DOCK_STEAM_VIEWS = 0 skips the mirror
-          python3 tests/host/check-dock-steam-views.py
-          python3 tools/patch-dock-steam-views.py madeira-dock/src/launch.c || echo "::warning::Dock steam views patch not applied"
-          # round 630 (444TS8): a late sign-in gets 45 s for the licence list (at most 180 s); env.MADEIRA_DOCK_LICENCE_WAIT = 0: 90 s as before
-          python3 tests/host/check-dock-licence-wait.py
-          python3 tools/patch-dock-licence-wait.py madeira-dock/src/session.c || echo "::warning::Dock licence-wait patch not applied"
-          # round 632 (madeira-dock cf11b7c; 1,939 BCD Dock sessions waited a fixed 5.0 s): ownership is asked 500 ms after the sign-in; before the old 5 s only a yes
-          # counts, so nothing fails earlier than it did; env.MADEIRA_DOCK_LICENCE_WAIT_MS = 5000 gives the old timing
-          python3 tests/host/check-dock-licence-ask.py
-          python3 tools/patch-dock-licence-ask.py madeira-dock/src/session.c || echo "::warning::Dock licence-ask patch not applied"
-          # round 630 (N14Q6D): the two silent install-folder failures (host result 41) report which check failed; log only
-          python3 tests/host/check-dock-install-dir-events.py
-          python3 tools/patch-dock-install-dir-events.py madeira-dock/src/launch.c || echo "::warning::Dock install-folder events patch not applied"
-          # round 630 (BN3SXW): the Steam client entries step (42) says which part failed; a failed open is tried once more after 1 s
-          python3 tests/host/check-dock-registry-events.py
-          python3 tools/patch-dock-registry-events.py madeira-dock/src/launch.c || echo "::warning::Dock registry events patch not applied"
-          # night round 2026-11-11 (ZB8E97, RAC3KD, GNWWRT, GWX5H2, DP9TVR: launch-registry-step=2, error 2 after the retry): a missing Steam client key is
-          # created instead of ending the start in 42, and a start that still fails says which keys the host sees; env.MADEIRA_DOCK_REGISTRY_CREATE = 0 keeps the failure
-          python3 tests/host/check-dock-registry-create.py
-          python3 tools/patch-dock-registry-create.py madeira-dock/src/launch.c || echo "::warning::Dock registry create patch not applied"
-          # round 632 (Madeira #519; BCD logs: 24 sessions of 12 Steam games, ceg-result=55, and FRKBN1, ceg-request=0): Valve's CEG step in a
-          # Dock session. The registered Steam Client Service is started before the request (env.MADEIRA_DOCK_CEG_SERVICE_START = 0 skips it), a request that
-          # failed with 55 is asked again (3 times), and an OK with no job on a first request is "already prepared" (replaces round 630's keyed zero-jobs experiment)
-          python3 tests/host/check-dock-ceg-prepare.py
-          python3 tools/patch-dock-ceg-service-start.py madeira-dock/src/scm.c || echo "::warning::Dock CEG service start patch not applied"
-          # night round 2026-11-11 (G2 S3; R0GHX7, HJZJ1P, 7XG9VK, WFRZ8A): the service is looked at once more after its settle and started again when it died
-          python3 tests/host/check-dock-ceg-service-restart.py
-          python3 tools/patch-dock-ceg-service-restart.py madeira-dock/src/scm.c || echo "::warning::Dock CEG service restart patch not applied"
-          # round 714 (F1 S3; CEG class A: 066P0C, CSP7E6, CT98X6, NS4R70, EYCX54, PKTC7C): a service start of -1 in a manager this host started gets one
-          # fresh services.exe and one more start (env.MADEIRA_DOCK_CEG_SCM_RESTART = 0 skips it)
-          python3 tests/host/check-dock-ceg-scm-restart.py
-          python3 tools/patch-dock-ceg-scm-restart.py madeira-dock/src/scm.c || echo "::warning::Dock CEG services.exe restart patch not applied"
-          python3 tools/patch-dock-ceg-retry.py madeira-dock/src/launch.c || echo "::warning::Dock CEG retry patch not applied"
-          python3 tools/patch-dock-ceg-already-prepared.py madeira-dock/src/launch.c madeira-dock/src/validation.c || echo "::warning::Dock CEG already-prepared patch not applied"
-          # 2026-11-20 (a Discord request: Steam launch options): a Steam game's Launch arguments go to Valve's LaunchApp as its user arguments
-          # (MADEIRA_STEAM_HOST_ARGUMENTS, set by the app only when the game has some; none: "" as before)
-          python3 tests/host/check-dock-user-args.py
-          python3 tools/patch-dock-user-args.py madeira-dock/src/launch.c || echo "::warning::Dock user arguments patch not applied"
-          bash build/madeira-dock/build.sh
-
       # madeira-bcd (round 624, Steam 113: 39 of 187 Rockstar Dock sessions): the Dock patches in order on a copy, the readback
       # helpers on the host, the whole host compiled with its flags, the app's report fields, the catalog.
       - name: Check the Dock Steam readback
@@ -4664,12 +4611,6 @@ jobs:
       # kernel32 only that the app starts for an Epic game it starts signed in. A build output staged in
       # arm64ec-windows (gitignored); without it a signed-in start is not offered and every game starts as
       # before, so a failure here only warns (as the Dock host's does).
-      - name: Build BCD Host
-        if: env.MINGW_OK == '1'
-        continue-on-error: true
-        run: |
-          bash build/bcd-host/build.sh || echo "::warning::BCD Host not built: Epic games start without the Epic sign-in"
-
       - name: DXMT iOS cache key  # ghp-cache:dxmt-ios
         id: dxmtkey
         shell: bash
@@ -6170,10 +6111,6 @@ jobs:
 
       # BCD's system tests (tests/systests/systest.c): bcd-systest-x64.exe into arm64ec-windows and bcd-systest-x86.exe into the
       # i386 farm's folder (after the farm, so its cache does not carry it). A build that fails keeps the tracked programs.
-      - name: Build the system test programs (x64 and x86)
-        continue-on-error: true
-        run: bash tools/build-systests.sh
-
       # BCD's winebrowser.exe (bcd-openurl/, round 625, the owner's item 23): what a Windows program runs to open a web page; the app
       # asks the player. x86-64 into arm64ec-windows, aarch64 into aarch64-windows, i686 into the i386 farm in place of Wine's own (after
       # the farm). A build that fails keeps the tracked programs; the check after it says whether each farm has BCD's.
@@ -6336,126 +6273,6 @@ jobs:
         if: ${{ !inputs.skip_checks }}
         continue-on-error: true
         run: python3 tests/host/check-wait-registry-slot.py
-
-      - name: Fetch the VC++ runtime DLLs from Microsoft
-        shell: bash
-        run: |
-          set +e
-          shopt -s nullglob
-          DEST="$GITHUB_WORKSPACE/app/Madeira/x86_64-vcruntime"
-          WANT="concrt140.dll msvcp140.dll msvcp140_1.dll msvcp140_2.dll
-                msvcp140_atomic_wait.dll msvcp140_codecvt_ids.dll vcamp140.dll
-                vccorlib140.dll vcomp140.dll vcruntime140.dll vcruntime140_1.dll
-                vcruntime140_threads.dll mfc140.dll mfc140u.dll"
-          NWANT=$(echo $WANT | wc -w | tr -d ' ')
-          command -v cabextract >/dev/null 2>&1 || brew install cabextract
-          command -v msiextract >/dev/null 2>&1 || brew install msitools
-
-          # tools/fetch-cached.sh: the plain curl call here; on the owner's Mac (BCD_DOWNLOAD_CACHE) only when Microsoft's copy changed
-          bash tools/fetch-cached.sh /tmp/vcr.exe https://aka.ms/vs/17/release/vc_redist.x64.exe \
-            -fL --retry 3 --retry-delay 2
-          if [ ! -s /tmp/vcr.exe ]; then
-            echo "::warning::VC_redist.x64.exe download failed -- MSVC games will not start"
-            exit 0
-          fi
-          echo "downloaded $(wc -c < /tmp/vcr.exe | tr -d ' ') bytes"
-
-          rm -rf /tmp/vcx; mkdir -p /tmp/vcx/a /tmp/vcx/carve
-          cabextract -q -d /tmp/vcx/a /tmp/vcr.exe 2>&1 | tail -3
-
-          # Only if the scan came up empty: carve every cabinet out by its
-          # MSCF header and its own declared length.
-          if [ "$(find /tmp/vcx/a -type f | wc -l | tr -d ' ')" -lt 2 ]; then
-            python3 - <<'PYEOF'
-          import struct
-          d = open('/tmp/vcr.exe', 'rb').read()
-          n = off = 0
-          while True:
-              i = d.find(b'MSCF', off)
-              if i < 0:
-                  break
-              cb = struct.unpack_from('<I', d, i + 8)[0] if i + 36 <= len(d) else 0
-              if 1000 < cb <= len(d) - i:
-                  open('/tmp/vcx/carve/c%d.cab' % n, 'wb').write(d[i:i + cb])
-                  n += 1
-                  off = i + cb
-              else:
-                  off = i + 4
-          print('carved %d cabinet(s) by MSCF header' % n)
-          PYEOF
-          fi
-
-          # The payloads are named <name>.dll_amd64 and <name>.dll_arm64 --
-          # not <name>.dll, and not the F_CENTRAL_<name>_x64 an MSI cab would
-          # use. Rather than chase the spelling, read each candidate's PE
-          # header and take the one whose machine field is AMD64 (0x8664).
-          # Picking up the arm64 build by mistake would fail silently: FEX
-          # emulates x86-64, so an ARM64 DLL is the wrong binary in a file
-          # with the right name.
-          is_x64() {
-            python3 -c "
-          import struct, sys
-          d = open(sys.argv[1], 'rb').read()
-          pe = struct.unpack_from('<I', d, 0x3c)[0] if len(d) > 0x40 else 0
-          ok = d[pe:pe+4] == b'PE\\0\\0' and struct.unpack_from('<H', d, pe+4)[0] == 0x8664
-          sys.exit(0 if ok else 1)" "$1" 2>/dev/null
-          }
-
-          collect() {
-            FOUND=0; MISSING=""
-            for d in $WANT; do
-              base="${d%.dll}"
-              src=""
-              while IFS= read -r cand; do
-                if is_x64 "$cand"; then src="$cand"; break; fi
-              done < <(find /tmp/vcx -type f \
-                         \( -iname "$base.dll*" -o -iname "F_CENTRAL_${base}_*" \) \
-                         -print 2>/dev/null)
-              if [ -n "$src" ]; then
-                cp "$src" "$DEST/$d" && FOUND=$((FOUND+1))
-              else
-                MISSING="$MISSING $d"
-              fi
-            done
-          }
-
-          # Peel containers until all of them turn up, or nothing new appears.
-          for pass in 1 2 3 4; do
-            BEFORE=$(find /tmp/vcx -type f 2>/dev/null | wc -l | tr -d ' ')
-            find /tmp/vcx -type f -size +20k 2>/dev/null | while IFS= read -r f; do
-              case "${f##*/}" in *.dll|*.DLL|*.exe|*.EXE|*_amd64|*_arm64|*_x86) continue ;; esac
-              [ -d "$f.d" ] && continue
-              mkdir -p "$f.d"
-              cabextract -q -d "$f.d" "$f" > /dev/null 2>&1 \
-                || msiextract -C "$f.d" "$f" > /dev/null 2>&1 \
-                || rmdir "$f.d" 2>/dev/null
-            done
-            AFTER=$(find /tmp/vcx -type f 2>/dev/null | wc -l | tr -d ' ')
-            collect
-            echo "pass $pass: $BEFORE -> $AFTER files, $FOUND of $NWANT recovered"
-            [ "$FOUND" -eq "$NWANT" ] && break
-            [ "$BEFORE" = "$AFTER" ] && break
-          done
-
-          echo "::notice::vcruntime :: recovered $FOUND of $NWANT$([ -n "$MISSING" ] && echo " -- missing:$MISSING")"
-
-          if [ "$FOUND" -lt "$NWANT" ]; then
-            echo "-- what the installer actually unpacked to (biggest 40) --"
-            find /tmp/vcx -type f -size +20k -exec ls -S {} + 2>/dev/null \
-              | head -40 | sed "s|/tmp/vcx/||"
-          fi
-
-          # tools/fetch-vcruntime.md: a truncated certificate table means the
-          # file is no longer an unmodified Microsoft binary.
-          python3 - "$DEST"/*.dll <<'PYEOF' || true
-          import struct, sys
-          for path in sys.argv[1:]:
-              d = open(path, 'rb').read()
-              pe = struct.unpack_from('<I', d, 0x3c)[0]
-              off, size = struct.unpack_from('<II', d, pe + 24 + 112 + 4*8)
-              ok = size and off + size <= len(d)
-              print(('  signed  ' if ok else '  UNSIGNED'), path.split('/')[-1])
-          PYEOF
 
       # BCD: the app's own download of the same DLLs, for builds that do not bundle
       # them (VCRuntimeDownload.swift, BCDCab.c): the cabinet reader refuses damaged
@@ -6805,17 +6622,6 @@ jobs:
 
       # The directory has to exist or xcodebuild fails the archive outright,
       # but the DLLs themselves are Microsoft's and cannot be committed.
-      - name: Report vcruntime contents
-        shell: bash
-        run: |
-          shopt -s nullglob
-          DLLS=(app/Madeira/x86_64-vcruntime/*.dll)
-          echo "x86_64-vcruntime DLLs present: ${#DLLS[@]} of 14 (12 C++ runtime + MFC's 2)"
-          if [ "${#DLLS[@]}" -lt 14 ]; then
-            echo "::warning::IPA will build, but games built with MSVC will not \
-          start until the VC++ runtime DLLs are added -- see tools/fetch-vcruntime.md"
-          fi
-
       # Round 632 (D17; the near-miss after the build-628 rollback): about 30 steps above may fail without failing the build (the i386 farm, the
       # extra Wine DLLs, 7-Zip, the stand-in DLLs ...), and a later failure would leave stale or missing files in the package. Every farm must
       # have its required files and its minimum size, no module may be unreadable, and every static import of every module must resolve inside
@@ -7060,6 +6866,7 @@ jobs:
           APP=build-out/Madeira.xcarchive/Products/Applications/Madeira.app  # PORT-ONLY STRIP-MSC
           test -d "$APP"  # PORT-ONLY STRIP-MSC
           rm -f "$APP/d3d12/libmetalirconverter.dylib"  # PORT-ONLY STRIP-MSC
+          rm -f "$APP/arm64ec-windows/dxcompiler-optin.dll"  # PORT-ONLY STRIP-DXC
           rm -f "$APP"/*-windows/d3d12.dll "$APP"/*-windows/d3d12core.dll "$APP"/*-windows/madeira_d3d12.dll "$APP"/*-windows/d3d12-*.exe  # PORT-ONLY STRIP-DX12
           rm -f "$APP/soundfont/TimGM6mb.sf2"  # PORT-ONLY STRIP-MIDI
           rm -f "$APP/fonts-ja/NotoSansJP-Regular.otf"  # PORT-ONLY STRIP-JAFONT
