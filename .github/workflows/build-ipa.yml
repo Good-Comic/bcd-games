@@ -2999,19 +2999,6 @@ jobs:
         continue-on-error: true
         run: python3 tests/host/check-midi-driver.py
 
-      # The SoundFont is a third party's file (TimGM6mb, GPL-2.0, app/Madeira/soundfont/NOTICE-TimGM6mb.txt): downloaded and
-      # checked against its SHA-256 here (tools/fetch-soundfont.sh), never committed. Without it the build still works and
-      # games' MIDI music stays silent, as before.
-      - name: Fetch the General MIDI sound bank
-        run: bash tools/fetch-soundfont.sh
-
-      # madeira-bcd (build 660, Madeira #567 by nekodesusan-prog): the Japanese locale's font (Noto Sans JP, SIL OFL 1.1,
-      # app/Madeira/fonts-ja/NOTICE-NotoSansJP.txt), downloaded and checked against its SHA-256 (tools/fetch-japanese-font.sh), never
-      # committed. Without it the build still works without the Japanese locale: the game page hides the switch and
-      # env.MADEIRA_JAPANESE = 1 changes nothing (BCDJapanese.c bcd_japanese_font_in), so no build ships the code page without its font.
-      - name: Fetch the Japanese locale's font
-        run: bash tools/fetch-japanese-font.sh
-
       # madeira-bcd (build 660): env.MADEIRA_JAPANESE = 1 (BCDJapanese.c, compiled and run on the host against a scratch prefix): the
       # session's locale and its restore, the font link and the font names in user.reg, and their removal by the next session without it.
       - name: Check the Japanese locale
@@ -3317,25 +3304,6 @@ jobs:
           MINGW: ${{ github.workspace }}/toolchains/llvm-mingw-20260421-ucrt-macos-universal/bin
         run: python3 tests/host/check-dxgi-modes-any-bpp.py
 
-      # madeira-bcd: DXMT's 64-bit dxgi.dll compiled from the dxmt submodule
-      # with IDXGIFactory7 + EnumAdapterByLuid (tools/patch-dxgi-factory7.py, on
-      # a copy). The committed arm64ec dxgi.dll stops at IDXGIFactory6 and GTA V
-      # Enhanced aborts with ERR_GFX_D3D_NOD3D12 without Factory7 (build 296).
-      # Shipped as arm64ec-windows/dxgi-src.dll NEXT TO upstream's dxgi.dll,
-      # which stays the default; a game opts in with env.MADEIRA_DXGI_SRC = 1
-      # (WineProcessBridge.m). Runs before every DXMT patch step, so it compiles
-      # the pristine pin, and it reports whether the unpatched build reproduces
-      # upstream's binary. A failure only warns: nothing is shipped and
-      # upstream's dxgi.dll goes out alone, as before. Since 2026-10-02 it also
-      # applies tools/patch-dxgi-umd-version.py to a copy of dxgi_adapter.cpp:
-      # CheckInterfaceSupport's UMD version comes from D3DKMT when
-      # env.MADEIRA_KMT_ADAPTER = 1 (else ~0, upstream). Since 2026-10-09 also
-      # tools/patch-dxgi-budget-events.py: video-memory budget-change events
-      # when env.MADEIRA_DXGI_BUDGET_EVENTS = 1 (a failed patch only warns).
-      - name: Build dxgi-src.dll (DXMT dxgi from source, IDXGIFactory7)
-        continue-on-error: true
-        run: bash tools/build-dxgi-dll.sh
-
       # env.DXMT_SMALL_RINGS (opt-in): 4 MB staging ring blocks for the
       # programs it names (tools/patch-d3d11-src-small-rings.py), checked (and
       # compiled for arm64ec) before the build below applies it.
@@ -3345,53 +3313,6 @@ jobs:
         env:
           MINGW: ${{ github.workspace }}/toolchains/llvm-mingw-20260421-ucrt-macos-universal/bin
         run: python3 tests/host/check-d3d11-small-rings.py
-
-      # ghp-cache:d3d11-src: the d3d11-src.dll build (about 2 minutes) reads only: the dxmt pin, tools/build-d3d11-dll.sh, the patch scripts it runs,
-      # tests/host/check-x64-graphics-entry.py, build/dxmt-ios/build.sh (Metal flags), the three committed arm64ec DLLs it takes
-      # the metallib and import data from, the llvm-mingw version and Xcode's Metal compiler. All of them are in the key, so the cache
-      # is used exactly when a rebuild would give the same DLL. What is cached is the one file the later steps read.
-      - name: d3d11-src.dll cache key
-        id: d11key
-        shell: bash
-        run: |
-          echo "xc=$(xcodebuild -version | tr -d ' \n')" >> "$GITHUB_OUTPUT"
-          echo "rev=$(git -C dxmt rev-parse HEAD)" >> "$GITHUB_OUTPUT"
-
-      - name: Restore d3d11-src.dll
-        id: d11cache
-        uses: actions/cache/restore@v4
-        with:
-          path: app/Madeira/arm64ec-windows/d3d11-src.dll
-          key: d3d11-src-v1-${{ steps.d11key.outputs.xc }}-${{ steps.d11key.outputs.rev }}-mingw20260421-${{ env.DXMT_METAL_STD }}-${{ hashFiles('tools/build-d3d11-dll.sh', 'tools/patch-dxmt-*.py', 'tools/patch-d3d11-src-*.py', 'tests/host/check-x64-graphics-entry.py', 'build/dxmt-ios/build.sh', 'app/Madeira/arm64ec-windows/d3d11.dll', 'app/Madeira/arm64ec-windows/dxgi.dll', 'app/Madeira/arm64ec-windows/winemetal.dll') }}
-
-      # madeira-bcd: DXMT's 64-bit d3d11.dll compiled from the dxmt submodule
-      # with SwapDeviceContextState implemented (tools/patch-dxmt-context-state-
-      # swap.py, on a copy). The committed arm64ec d3d11.dll aborts there, and
-      # Wine's d2d1 calls it: Rockstar Games Launcher exits with code 3 (build
-      # 366 still logged "SwapDeviceContextState is not implemented", as the
-      # "Patch DXMT context state swap" step below reaches no 64-bit build).
-      # Shipped as arm64ec-windows/d3d11-src.dll NEXT TO upstream's d3d11.dll,
-      # which stays the default; a game opts in with env.MADEIRA_D3D11_SRC = 1
-      # (WineProcessBridge.m). Runs before every DXMT patch step, so it compiles
-      # the pristine pin, and it reports whether the unpatched build reproduces
-      # upstream's binary. A failure only warns: nothing is shipped. Since
-      # 2026-10-09 the DXMT core is compiled from a copy as well, with
-      # tools/patch-d3d11-src-small-rings.py: 4 MB staging ring blocks for the
-      # programs env.DXMT_SMALL_RINGS names (a failed patch only warns). Since
-      # the 2026-10-15 upstream merge the pin and upstream's d3d11.dll carry
-      # both patches: the script says so and builds nothing.
-      - name: Build d3d11-src.dll (DXMT d3d11 from source, SwapDeviceContextState)
-        if: steps.d11cache.outputs.cache-hit != 'true'
-        continue-on-error: true
-        run: bash tools/build-d3d11-dll.sh
-
-      - name: Save d3d11-src.dll
-        if: steps.d11cache.outputs.cache-hit != 'true' && hashFiles('app/Madeira/arm64ec-windows/d3d11-src.dll') != ''
-        continue-on-error: true
-        uses: actions/cache/save@v4
-        with:
-          path: app/Madeira/arm64ec-windows/d3d11-src.dll
-          key: d3d11-src-v1-${{ steps.d11key.outputs.xc }}-${{ steps.d11key.outputs.rev }}-mingw20260421-${{ env.DXMT_METAL_STD }}-${{ hashFiles('tools/build-d3d11-dll.sh', 'tools/patch-dxmt-*.py', 'tools/patch-d3d11-src-*.py', 'tests/host/check-x64-graphics-entry.py', 'build/dxmt-ios/build.sh', 'app/Madeira/arm64ec-windows/d3d11.dll', 'app/Madeira/arm64ec-windows/dxgi.dll', 'app/Madeira/arm64ec-windows/winemetal.dll') }}
 
       # madeira-bcd: DXMT's Direct3D 9 for 64-bit games (env.MADEIRA_D3D9_X64 = dxmt, off by default): the wiring, the opt-in
       # gates, the list entry and the auto-tune rules, and (with the toolchain, as here) a compile and link of the arm64ec DLL
@@ -3561,31 +3482,6 @@ jobs:
         with:
           path: FEX/build-ios
           key: fex-ios-${{ steps.fexrev.outputs.sha }}-v3
-
-      # xtajit64.dll (FEX's ARM64EC module) with the MADEIRA_FEX_AVX opt-in:
-      # games built for AVX (Ghost of Tsushima) die on their first VEX
-      # instruction otherwise. The script keeps the committed DLL unless an
-      # unpatched rebuild matches it first.
-      - name: Restore FEX ARM64EC build
-        id: fexeccache
-        uses: actions/cache/restore@v4
-        with:
-          path: FEX/build-arm64ec
-          key: fex-arm64ec-${{ steps.fexrev.outputs.sha }}-v2
-
-      - name: Build xtajit64.dll (FEX fixes, AVX opt-in)
-        if: env.MINGW_OK == '1'
-        continue-on-error: true
-        run: |
-          python3 tests/host/check-turing-exec-recheck.py
-          bash tools/build-xtajit64.sh
-
-      - name: Save FEX ARM64EC build
-        if: steps.fexeccache.outputs.cache-hit != 'true' && hashFiles('FEX/build-arm64ec/Bin/libarm64ecfex.dll') != ''
-        uses: actions/cache/save@v4
-        with:
-          path: FEX/build-arm64ec
-          key: fex-arm64ec-${{ steps.fexrev.outputs.sha }}-v2
 
       # madeira-bcd: FEX's aarch64 WOW64 module (xtajit.dll, the 32-bit CPU
       # backend) was only ever built by hand (build/fex-wow64/build.sh). Built
@@ -4706,37 +4602,6 @@ jobs:
           git -C wine checkout -- dlls/dinput   # round 669: tools/patch-wine-dinput-cdecl-callbacks.py
           git -C wine checkout -- dlls/kernelbase/file.c   # build 666: the overlapped poll (i386 farm here; arm64ec only in kernelbase-optin.dll)
           git -C wine checkout -- dlls/winegstreamer/wm_reader.c   # 2026-11-25: tools/patch-wine-wmreader-compressed-streams.py (i386 farm here; the extra-DLL step builds the 64-bit winegstreamer.dll from this tree)
-
-      # madeira-bcd: DXMT's Direct3D 9 frontend compiled for arm64ec (tools/build-d3d9-x64-dll.sh), shipped as
-      # arm64ec-windows/d3d9-dxmt.dll NEXT TO Wine's d3d9.dll, which stays the default: a 64-bit game gets it as its d3d9.dll only
-      # with env.MADEIRA_D3D9_X64 = dxmt (WineProcessBridge.m). Here, after every DXMT patch step and the i386 farm, so the
-      # sources are the tree d3d9-emulated.dll was built from; outside the i386 farm's cache key (no tools/patch-dxmt-*.py,
-      # tools/patch-wine-*.py or build/wine-i386/build.sh changed for it). Nothing that ships today may change: the step hashes the
-      # d3d9, d3d11, dxgi, d3d10core and winemetal DLLs of both farms before and after and fails if one differs. A failure only
-      # warns: nothing is shipped and Wine's d3d9.dll goes out alone, as before.
-      - name: Build d3d9-dxmt.dll (DXMT Direct3D 9 for 64-bit games, arm64ec)
-        continue-on-error: true
-        shell: bash
-        run: |
-          shipped() {
-            for f in app/Madeira/arm64ec-windows/{d3d9,d3d11,dxgi,d3d10core,winemetal}.dll \
-                     app/Madeira/i386-windows/{d3d9,d3d9shim,d3d9-emulated,d3d11,dxgi,d3d10core,winemetal}.dll; do
-              [ -f "$f" ] && shasum -a 256 "$f"
-            done
-            return 0
-          }
-          T="$(mktemp -d)"
-          shipped > "$T/before"
-          rc=0
-          bash tools/build-d3d9-x64-dll.sh || rc=$?
-          shipped > "$T/after"
-          if ! cmp -s "$T/before" "$T/after"; then
-            echo "::error::a shipped Direct3D / DXGI / winemetal DLL changed while d3d9-dxmt.dll was built:"
-            diff "$T/before" "$T/after" || true
-            exit 1
-          fi
-          echo "::notice::the $(wc -l < "$T/before" | tr -d ' ') shipped d3d9, d3d11, dxgi, d3d10core and winemetal DLLs are byte for byte what they were before d3d9-dxmt.dll was built"
-          exit "$rc"
 
       # madeira-bcd (round 602): crosire's d3d8to9 (Direct3D 8 on Direct3D 9, BSD-2-Clause, third-party/d3d8to9) and FunkyFr3sh's cnc-ddraw
       # (a DirectDraw replacement, MIT, third-party/cnc-ddraw), built for i686 with llvm-mingw into the i386 farm AFTER its cache was
@@ -6303,34 +6168,11 @@ jobs:
         continue-on-error: true
         run: python3 tests/host/check-d3d12-indirect-expand.py
 
-      - name: Build madeira_d3d12.dll from source
-        env:
-          MAD_BUILD_ID: ipa ${{ steps.bn.outputs.n }}
-        run: bash tools/build-madeira-d3d12-dll.sh
-
-      # BCD's Direct3D 9, 10 and 11 test programs for the Wine desktop's Start menu, next to the Direct3D 12 one the step above
-      # builds: plain C for x86-64 Windows, shaders as bytecode in the repository. A build that fails keeps the tracked program.
-      - name: Build the Direct3D 9, 10 and 11 test programs
-        continue-on-error: true
-        run: bash tools/build-dx-tests.sh
-
       # BCD's system tests (tests/systests/systest.c): bcd-systest-x64.exe into arm64ec-windows and bcd-systest-x86.exe into the
       # i386 farm's folder (after the farm, so its cache does not carry it). A build that fails keeps the tracked programs.
       - name: Build the system test programs (x64 and x86)
         continue-on-error: true
         run: bash tools/build-systests.sh
-
-      # BCD's runtime installer (bcd-runtimes/runtimes.c, round 603): bcd-runtimes-x64.exe into arm64ec-windows, after the farm. A build that
-      # fails keeps the tracked program.
-      - name: Build the runtime installer (bcd-runtimes-x64.exe)
-        continue-on-error: true
-        run: bash tools/build-bcd-runtimes.sh
-
-      # BCD's start helper (bcd-helper/helper.c, round 604): bcd-helper-x64.exe into arm64ec-windows, after the farm. A build that fails
-      # keeps the tracked program.
-      - name: Build the start helper (bcd-helper-x64.exe)
-        continue-on-error: true
-        run: bash tools/build-bcd-helper.sh
 
       # BCD's winebrowser.exe (bcd-openurl/, round 625, the owner's item 23): what a Windows program runs to open a web page; the app
       # asks the player. x86-64 into arm64ec-windows, aarch64 into aarch64-windows, i686 into the i386 farm in place of Wine's own (after
@@ -6344,402 +6186,19 @@ jobs:
             if [ -f "$f" ] && LC_ALL=C grep -aq "\[open-url\] madeira-bcd" "$f"; then echo "::notice::$f is BCD's"; else echo "::warning::$f is not BCD's winebrowser.exe"; fi
           done
 
-      # 7-Zip 26.05 from the pinned release (third-party/7zip), without its RAR code: 7zFM.exe (the File Manager) and 7z.exe, x86-64
-      # Windows programs next to Wine's programs in arm64ec-windows. About ten minutes; a build that fails keeps the tracked programs.
-      - name: Restore 7-Zip programs  # ghp-cache:7zip
-        id: sevenzcache
-        uses: actions/cache/restore@v4
-        with:
-          path: |
-            app/Madeira/arm64ec-windows/7zFM.exe
-            app/Madeira/arm64ec-windows/7z.exe
-          key: 7zip-26.05-v1-${{ hashFiles('tools/build-7zip.sh', 'tools/build-7zip.py', 'tools/7zip-shim.c', 'third-party/7zip/7z2605-src.tar.xz') }}
-
-      - name: Build 7-Zip (7zFM.exe and 7z.exe, without the RAR code)
-        id: sevenzbuild
-        if: steps.sevenzcache.outputs.cache-hit != 'true'
-        continue-on-error: true
-        run: bash tools/build-7zip.sh
-
-      - name: Save 7-Zip programs
-        if: steps.sevenzcache.outputs.cache-hit != 'true' && steps.sevenzbuild.outcome == 'success' && env.MINGW_OK == '1'
-        continue-on-error: true
-        uses: actions/cache/save@v4
-        with:
-          path: |
-            app/Madeira/arm64ec-windows/7zFM.exe
-            app/Madeira/arm64ec-windows/7z.exe
-          key: 7zip-26.05-v1-${{ hashFiles('tools/build-7zip.sh', 'tools/build-7zip.py', 'tools/7zip-shim.c', 'third-party/7zip/7z2605-src.tar.xz') }}
-
-      # DXMT's NVAPI (dxmt/src/nvapi), which its DXMT build leaves
-      # out; answers games that want a known vendor's driver version once the
-      # library's "Report an NVIDIA GPU" switch sets DXMT_ENABLE_NVEXT=1.
-      - name: Build DXMT nvapi64.dll
-        continue-on-error: true
-        run: bash tools/build-dxmt-nvapi.sh
-
-      # Upstream ships no faultrep.dll; games that import it (Ghost of
-      # Tsushima) fail in the loader with STATUS_DLL_NOT_FOUND.
-      - name: Build faultrep.dll
-        continue-on-error: true
-        run: bash tools/build-faultrep-dll.sh
-
-      # The Agility SDK half of D3D12 (D3D12SDKVersion + forwarders to
-      # d3d12.dll). GTA V Enhanced under Proton loads d3d12core.dll right
-      # after d3d12.dll; only bcd.cfg d3d12-core-dll makes ours load it.
-      - name: Build d3d12core.dll
-        continue-on-error: true
-        run: bash tools/build-d3d12core-dll.sh
-
-      # Wine PE DLLs upstream does not ship but games import (VC++ 2002-2012
-      # runtimes, D3DX9/10/11, d3d10, avifil32, XAudio2, dinput), built from
-      # the wine submodule for arm64ec. Never replaces a shipped DLL.
-      - name: Restore wine arm64ec build
-        id: wineeccache
-        uses: actions/cache/restore@v4
-        with:
-          path: wine/build-arm64ec
-          key: wine-arm64ec-${{ steps.winerev.outputs.sha }}-v1
-
-      - name: Extra Wine DLLs cache key  # ghp-cache:extras
-        id: extrakey
-        shell: bash
-        run: echo "tree=$(git rev-parse HEAD:app/Madeira/arm64ec-windows)" >> "$GITHUB_OUTPUT"
-
-      - name: Restore extra Wine DLLs
-        id: extracache
-        uses: actions/cache/restore@v4
-        with:
-          path: extra-out
-          key: wine-extras-v1-${{ steps.winerev.outputs.sha }}-${{ steps.extrakey.outputs.tree }}-${{ hashFiles('tools/build-wine-extra-dlls.sh', 'tools/patch-wine-*.py', 'tools/verify-*.py') }}
-
-      - name: Install the cached extra Wine DLLs
-        if: steps.extracache.outputs.cache-hit == 'true'
-        shell: bash
-        run: |
-          rsync -a extra-out/files/ app/Madeira/arm64ec-windows/
-          echo "::notice::extra Wine DLLs from cache: $(wc -l < extra-out/list.txt | tr -d ' ') files"
-
-      - name: Snapshot arm64ec-windows before the extra DLLs
-        if: steps.extracache.outputs.cache-hit != 'true'
-        shell: bash
-        run: (cd app/Madeira/arm64ec-windows && find . -type f -exec shasum -a 256 {} + | sort -k2) > "$RUNNER_TEMP/extras-pre.txt"
-
-      - name: Build extra Wine DLLs for arm64ec
-        id: extrabuild
-        if: steps.extracache.outputs.cache-hit != 'true'
-        continue-on-error: true
-        shell: bash
-        run: |
-          set -o pipefail
-          bash tools/build-wine-extra-dlls.sh "$GITHUB_WORKSPACE/wine/build-native" 2>&1 | tee "$RUNNER_TEMP/extras-build.log"
-
-      - name: Pack the extra Wine DLLs for the cache
-        id: extrapack
-        if: steps.extracache.outputs.cache-hit != 'true' && steps.extrabuild.outcome == 'success'
-        continue-on-error: true
-        shell: bash
-        run: |
-          if grep -q -E "did not build|NOT built|::error::|\(failed:" "$RUNNER_TEMP/extras-build.log"; then
-            echo "::warning::some extra DLL did not build; not caching a partial set"; exit 0
-          fi
-          (cd app/Madeira/arm64ec-windows && find . -type f -exec shasum -a 256 {} + | sort -k2) > "$RUNNER_TEMP/extras-post.txt"
-          comm -13 "$RUNNER_TEMP/extras-pre.txt" "$RUNNER_TEMP/extras-post.txt" | sed 's/^[0-9a-f]*  //' > "$RUNNER_TEMP/extras-list.txt"
-          n=$(wc -l < "$RUNNER_TEMP/extras-list.txt" | tr -d ' ')
-          [ "$n" -gt 20 ] || { echo "::warning::only $n new or changed files; not caching"; exit 0; }
-          rm -rf extra-out; mkdir -p extra-out/files
-          rsync -a --files-from="$RUNNER_TEMP/extras-list.txt" app/Madeira/arm64ec-windows/ extra-out/files/
-          cp "$RUNNER_TEMP/extras-list.txt" extra-out/list.txt
-          du -sh extra-out
-          echo "ok=1" >> "$GITHUB_OUTPUT"
-
-      - name: Save extra Wine DLLs
-        if: steps.extrapack.outputs.ok == '1'
-        continue-on-error: true
-        uses: actions/cache/save@v4
-        with:
-          path: extra-out
-          key: wine-extras-v1-${{ steps.winerev.outputs.sha }}-${{ steps.extrakey.outputs.tree }}-${{ hashFiles('tools/build-wine-extra-dlls.sh', 'tools/patch-wine-*.py', 'tools/verify-*.py') }}
-
-      # madeira-bcd (build 663): the 64-bit kernel32 whose GetTickCount and GetTickCount64 read KUSER_SHARED_DATA where BCD keeps it,
-      # not at 0x7ffe0000, where every read was a Mach exception (RDR2: about 20,000 a second). Built by the step above next to the shipped
-      # kernel32.dll (tools/patch-wine-kernel32-usd-direct.py, verified by tools/verify-kernel32-usd.py); WineProcessBridge.m links it unless
-      # env.MADEIRA_USD_DIRECT = 0. A package without it would run every game as before, so the run stops instead.
-      - name: Check kernel32-usd.dll (tick count without a fault per call)
-        if: ${{ !inputs.skip_checks }}
-        continue-on-error: true
-        run: |
-          python3 tests/host/check-kernel32-usd-direct.py
-          test -f app/Madeira/arm64ec-windows/kernel32-usd.dll || { echo "::error::kernel32-usd.dll was not built (tools/build-wine-extra-dlls.sh, KUD)"; exit 1; }
-
-      # madeira-bcd (2026-11-15, owner's decision): DXMT's 64-bit d3d10core.dll and winemetal.dll from the dxmt submodule
-      # (tools/build-dxmt-src-dlls.sh), shipped as arm64ec-windows/d3d10core-src.dll and winemetal-src.dll NEXT TO the committed
-      # binaries, which stay the default: with d3d11-src.dll and dxgi-src.dll they are the fresh set env.MADEIRA_DXMT_FRESH = 1 links
-      # in (WineProcessBridge.m). Here because winemetal links the arm64ec Wine build's libwinecrt0.a and libntdll.a (restored or
-      # built by the step above). Nothing that ships today may change: the step hashes the committed Direct3D 9/10/11, DXGI and
-      # winemetal DLLs before and after and fails the run if one differs. A failure of the build itself only warns: nothing is
-      # shipped and the key then links nothing.
-      - name: Build d3d10core-src.dll and winemetal-src.dll (the fresh 64-bit DXMT set)
-        shell: bash
-        run: |
-          shipped() {
-            for f in app/Madeira/arm64ec-windows/{d3d9,d3d11,dxgi,d3d10core,winemetal}.dll; do
-              [ -f "$f" ] && shasum -a 256 "$f"
-            done
-            return 0
-          }
-          T="$(mktemp -d)"
-          shipped > "$T/before"
-          bash tools/build-dxmt-src-dlls.sh || echo "::warning::tools/build-dxmt-src-dlls.sh failed: no d3d10core-src.dll / winemetal-src.dll in this build"
-          shipped > "$T/after"
-          if ! cmp -s "$T/before" "$T/after"; then
-            echo "::error::a committed Direct3D / DXGI / winemetal DLL changed while d3d10core-src.dll and winemetal-src.dll were built:"
-            diff "$T/before" "$T/after" || true
-            exit 1
-          fi
-          echo "::notice::the $(wc -l < "$T/before" | tr -d ' ') committed arm64ec d3d9, d3d11, dxgi, d3d10core and winemetal DLLs are byte for byte what they were before the fresh DXMT DLLs were built"
-
-      # madeira-bcd (round 2026-11-15, the owner's decision on the frozen 64-bit DLLs): the Wine DLLs of arm64ec-windows and aarch64-windows are
-      # committed binaries no step rebuilds. This rebuilds every Wine module of both folders from the pinned source plus the patch scripts and ships
-      # <name>-fresh.<ext> NEXT TO the committed file, where the rebuild differs from it. Used only with env.MADEIRA_WIN64_FRESH = 1 (default off; the
-      # owner tests his games, then it may become the default). Its own tree (wine-fresh) and its own cache; nothing that ships today is touched.
-      # The cache key is the Wine pin only: the script stages the pinned source and the patch scripts again on every run and rsyncs only what changed,
-      # so a new patch script recompiles its files and nothing else (a key that hashed the scripts would rebuild both trees, about nine minutes).
-      - name: Restore the rebuilt 64-bit Wine set's build trees
-        id: winefreshcache
-        uses: actions/cache/restore@v4
-        with:
-          path: wine-fresh
-          key: wine-fresh-${{ steps.winerev.outputs.sha }}-v1
-
-      # The native ARM64 shell32 navigation-pane guard ships under its own name with a separate opt-in.
-      - name: Build the rebuilt 64-bit Wine set (env.MADEIRA_WIN64_FRESH)
-        id: winefreshbuild  # ghp-fix:winefresh
-        continue-on-error: true
-        run: bash tools/build-wine-fresh-dlls.sh "$GITHUB_WORKSPACE/wine/build-native"
-
-      - name: Size of the wine-fresh build trees
-        if: steps.winefreshcache.outputs.cache-hit != 'true' && steps.winefreshbuild.outcome == 'success'
-        continue-on-error: true
-        run: du -sh wine-fresh; du -sh wine-fresh/* | sort -h | tail -5
-
-      - name: Save the rebuilt 64-bit Wine set's build trees
-        if: steps.winefreshcache.outputs.cache-hit != 'true' && steps.winefreshbuild.outcome == 'success'
-        continue-on-error: true
-        uses: actions/cache/save@v4
-        with:
-          path: wine-fresh
-          key: wine-fresh-${{ steps.winerev.outputs.sha }}-v1
-
-      - name: Verify the rebuilt 64-bit Wine set
-        run: python3 tools/check-wine-fresh-shipped.py app/Madeira
-
-      # Launcher error117 in406: WMVCORE.DLL was never packaged. Its genuine
-      # Wine reader imports winegstreamer; both must build despite the optional
-      # handling of unrelated extra DLLs above. Do not ship another missing farm.
-      - name: Verify Wine media reader DLLs
-        run: python3 tools/check-wine-media-dlls.py app/Madeira/arm64ec-windows
-
-      # PORT-ONLY STRIP-DXC: DXC serves 64-bit Direct3D 12 programs; GTA SA is 32-bit Direct3D 9.
-      - name: SAMP - remove the committed DirectX Shader Compiler  # PORT-ONLY STRIP-DXC
-        run: rm -f app/Madeira/arm64ec-windows/dxcompiler-optin.dll  # PORT-ONLY STRIP-DXC
-
-      # PORT-ONLY STRIP-ICU: ICU here serves 64-bit Qt 6 programs; GTA SA is 32-bit.
-      # Round 624 (agent E2 S3): the step that builds the opt-in DLLs may fail without failing the build; a DLL a game list or an
-      # auto-tune rule names in env.MADEIRA_OPTIN_DLLS (Glyphica's kernelbase-optin.dll, build 624) must not go missing silently.
-      - name: Verify the opt-in DLLs the lists and rules name
-        continue-on-error: true
-        run: python3 tools/check-optin-dlls-shipped.py app/Madeira/arm64ec-windows
-
       - name: Check guarded Wine device notification unregistration
         if: ${{ !inputs.skip_checks }}
         continue-on-error: true
         run: python3 tests/host/check-sechost-notify.py
 
-      - name: Save wine arm64ec build
-        if: steps.wineeccache.outputs.cache-hit != 'true' && hashFiles('wine/build-arm64ec/dlls/msvcr80/arm64ec-windows/msvcr80.dll') != ''
-        continue-on-error: true
-        uses: actions/cache/save@v4
-        with:
-          path: wine/build-arm64ec
-          key: wine-arm64ec-${{ steps.winerev.outputs.sha }}-v1
-
-      # d3d10/avifil32/vulkan-1 stand-ins from Wine's .spec export lists:
-      # Crysis Remastered imports all three and fails to load without them.
-      - name: Build stand-in DLLs (d3d10, avifil32, vulkan-1)
-        continue-on-error: true
-        run: |
-          M=toolchains/llvm-mingw-20260421-ucrt-macos-universal/bin
-          python3 tools/build-stub-dlls.py wine build/stub-dlls "$M/arm64ec-w64-mingw32-clang" \
-            "$M/llvm-readobj" app/Madeira/arm64ec-windows
-
-      # The PE-side DXMT DLLs (d3d11/dxgi/winemetal/d3d10core) are committed
-      # under app/Madeira/aarch64-windows/ despite the README calling them
-      # gitignored, so there is nothing to build here -- just confirm they
-      # are present before we try to archive.
-      - name: Verify committed PE DLLs
-        shell: bash
-        run: |
-          MISSING=""
-          for d in d3d11.dll dxgi.dll winemetal.dll d3d10core.dll; do
-            [ -f "app/Madeira/aarch64-windows/$d" ] || MISSING="$MISSING aarch64/$d"
-          done
-          # srvcli.dll comes from the extra Wine DLL build: Microsoft Flight
-          # Simulator 2024's program does not load without it (build 534).
-          for d in d3d11.dll dxgi.dll winemetal.dll d3d12.dll madeira_d3d12.dll xtajit64.dll ntdll.dll srvcli.dll; do
-            [ -f "app/Madeira/arm64ec-windows/$d" ] || MISSING="$MISSING arm64ec/$d"
-          done
-          if [ -n "$MISSING" ]; then
-            echo "::error::PE DLLs missing from app/Madeira ::$MISSING"
-            exit 1
-          fi
-          echo "::notice::all PE DLLs present"
-          # The ARM64EC source build permits a fallback on failure. This
-          # allocator change requires its rebuilt module before archiving.
-          python3 - <<'PYEOF'
-          from pathlib import Path
-          module = Path('app/Madeira/arm64ec-windows/xtajit64.dll').read_bytes()
-          if b'rpmalloc-span4 madeira-bcd' not in module:
-              raise SystemExit('Required ARM64EC rpmalloc span4 module was not built; refusing the fallback IPA')
-          if b'branch-history-v1 madeira-bcd' not in module or b'IosGuestBranchTraceLayout' not in module:
-              raise SystemExit('Required ARM64EC branch-history module was not built; refusing the fallback IPA')
-          if b'launcher-smc-v1 madeira-bcd' not in module:
-              raise SystemExit('Required ARM64EC Launcher SMC module was not built; refusing the fallback IPA')
-          if b'smc-store-fastpath-v1 madeira-bcd' not in module:
-              raise SystemExit('Required ARM64EC SMC store fast-path module was not built; refusing the fallback IPA')
-          if b'callret-elide-v1 madeira-bcd' not in module:
-              raise SystemExit('Required ARM64EC call-ret elision module was not built; refusing the fallback IPA')
-          if b'ec-ret-v1 madeira-bcd' not in module:
-              raise SystemExit('Required ARM64EC EC-return module was not built; refusing the fallback IPA')
-          if b'ec-bitmap-cache-v1 madeira-bcd' not in module:
-              raise SystemExit('Required ARM64EC EC-bitmap cache module was not built; refusing the fallback IPA')
-          if b'ec-exit-lean-v1 madeira-bcd' not in module:
-              raise SystemExit('Required ARM64EC lean JIT exit module was not built; refusing the fallback IPA')
-          if b'ec-exit-pool-v1 madeira-bcd' not in module:
-              raise SystemExit('Required ARM64EC pool-target exit hint module was not built; refusing the fallback IPA')
-          if b'ec-ret-direct-v1 madeira-bcd' not in module:
-              raise SystemExit('Required ARM64EC direct return module was not built; refusing the fallback IPA')
-          if b'callret-small-v1 madeira-bcd' not in module:
-              raise SystemExit('Required ARM64EC small call-ret region module was not built; refusing the fallback IPA')
-          print('ARM64EC rpmalloc: span4 build marker verified')
-          PYEOF
-          # Verify the linked x64 entries; never silently ship a fallback DLL
-          # that accepts the option but lacks the required interop ABI.
-          D3D11_CHECK=app/Madeira/arm64ec-windows/d3d11.dll
-          if [ -f app/Madeira/arm64ec-windows/d3d11-src.dll ]; then
-            D3D11_CHECK=app/Madeira/arm64ec-windows/d3d11-src.dll
-          fi
-          python3 tests/host/check-x64-graphics-entry.py \
-            --factory app/Madeira/arm64ec-windows/dxgi-src.dll \
-            --d3d12 app/Madeira/arm64ec-windows/madeira_d3d12.dll \
-            --d3d11 "$D3D11_CHECK"
-          # Likewise tools/build-d3d11-dll.sh (env.MADEIRA_D3D11_SRC). Round 620: BCD's Direct3D 11
-          # patches reach a 64-bit game only through d3d11-src.dll, and recommended lists ask for it
-          # (F1 2020), so an IPA in which no 64-bit d3d11.dll carries them is refused.
-          NEED=""
-          # Round 624: Dark Souls III's [srv-getdesc] and WRC 9's [query-stuck] too (build 624's first IPA shipped a
-          # d3d11-src.dll without the second: tools/build-d3d11-dll.sh's BCD_PATCHES did not name it). Night round 2026-11-11: FIFA 23's
-          # [update-subresource-staging], Wesnoth's [swapchain-rotation], [dxmt-tex-limit] and Hatred's [view-ref] too.
-          # Round 660: LEGO City Undercover's [layer-format] too (BHZRNE, 536JZ2: a 64-bit game never had the 32-bit DLLs' fix).
-          # 2026-11-25 (owner's decision): the opt-in event-query parking too (tools/patch-dxmt-d11-query-park.py, [query-park]).
-          # 2026-11-15 (owner's decision): the short constant buffers and 16-bit index realignment the pin compiles for i386 only, the tiny
-          # fullscreen window and the opt-in fault report too (tools/patch-d3d11-src-all-arch.py, BCD_PATCHES).
-          for m in "[copy-structure-count] skipped #" "[rtv-fail] #" "[srv-getdesc] madeira-bcd #" "[query-stuck] madeira-bcd query=" "[query-park] madeira-bcd: " "[mesh-skip] ml870 " "[graphics-pso-skip] " "[update-subresource-staging] skipped #" "[swapchain-rotation] madeira-bcd: SetRotation(" "[dxmt-tex-limit] CreateTexture2D refused " "[layer-format] madeira-bcd: back buffer format " "[view-ref] madeira-bcd #" "[lsfg] madeira-bcd " "[cb-short] madeira-bcd #" "[idx-align] madeira-bcd" "[wsi-fullscreen] a fullscreen swapchain" "[fault-enc] madeira-bcd frame "; do
-            LC_ALL=C grep -aqF "$m" app/Madeira/arm64ec-windows/d3d11.dll && continue
-            [ -f app/Madeira/arm64ec-windows/d3d11-src.dll ] && LC_ALL=C grep -aqF "$m" app/Madeira/arm64ec-windows/d3d11-src.dll && continue
-            NEED="$NEED \"$m\""
-          done
-          if [ -n "$NEED" ]; then
-            echo "::error::no 64-bit d3d11.dll carries BCD's Direct3D 11 patches ($NEED): tools/build-d3d11-dll.sh did not ship d3d11-src.dll (see its step)"
-            exit 1
-          fi
-          if [ -f app/Madeira/arm64ec-windows/d3d11-src.dll ]; then
-            echo "::notice::d3d11-src.dll present ($(wc -c < app/Madeira/arm64ec-windows/d3d11-src.dll | tr -d ' ') bytes): env.MADEIRA_D3D11_SRC = 1 selects it"
-          elif LC_ALL=C grep -aqF "madeira-bcd: SwapDeviceContextState in use" app/Madeira/arm64ec-windows/d3d11.dll; then
-            echo "::notice::no d3d11-src.dll: upstream's d3d11.dll carries SwapDeviceContextState itself (dxmt pin 2026-10-15 and later); env.MADEIRA_D3D11_SRC = 1 keeps it"
-          else
-            echo "::warning::d3d11-src.dll missing: this IPA has only upstream's d3d11.dll (no SwapDeviceContextState); env.MADEIRA_D3D11_SRC = 1 does nothing"
-          fi
-          # 2026-11-15 (owner's decision): the fresh 64-bit DXMT set of env.MADEIRA_DXMT_FRESH = 1. An incomplete set is no error (the key
-          # then links nothing and every game keeps the committed DLLs), but it is said; so is a d3d11-src.dll without the internal
-          # shaders compiled from the pin.
-          FRESH_MISSING=""
-          for f in d3d11-src dxgi-src d3d10core-src winemetal-src; do
-            [ -f "app/Madeira/arm64ec-windows/$f.dll" ] || FRESH_MISSING="$FRESH_MISSING $f.dll"
-          done
-          if [ -n "$FRESH_MISSING" ]; then
-            echo "::warning::the fresh 64-bit DXMT set is incomplete (missing:$FRESH_MISSING): env.MADEIRA_DXMT_FRESH = 1 links nothing in this IPA"
-          elif ! LC_ALL=C grep -aqF "[dxmt-shaders] madeira-bcd" app/Madeira/arm64ec-windows/d3d11-src.dll; then
-            echo "::warning::d3d11-src.dll has no [dxmt-shaders] switch: env.MADEIRA_DXMT_FRESH = 1 links the fresh set with upstream's internal shaders"
-          else
-            echo "::notice::the fresh 64-bit DXMT set is complete (d3d11-src, dxgi-src, d3d10core-src, winemetal-src and the internal shaders compiled from the pin): env.MADEIRA_DXMT_FRESH = 1 selects it"
-          fi
-          # And tools/build-wine-extra-dlls.sh's ucrtbase-x64math.dll
-          # (env.MADEIRA_UCRT_X64_MATH): never ship one whose four exports are
-          # not the x64 bodies.
-          if [ -f app/Madeira/arm64ec-windows/ucrtbase-x64math.dll ]; then
-            python3 tools/patch-wine-ucrtbase-x64-math.py --verify app/Madeira/arm64ec-windows/ucrtbase-x64math.dll
-          else
-            echo "::warning::ucrtbase-x64math.dll missing: env.MADEIRA_UCRT_X64_MATH = 1 does nothing in this IPA"
-          fi
-          # And its kernelbase-fibertrace.dll (env.MADEIRA_FIBER_TRACE): never ship
-          # one without the trace or with other exports than the shipped kernelbase.dll.
-          if [ -f app/Madeira/arm64ec-windows/kernelbase-fibertrace.dll ]; then
-            python3 tools/patch-wine-kernelbase-fibertrace.py --verify app/Madeira/arm64ec-windows/kernelbase-fibertrace.dll \
-              app/Madeira/arm64ec-windows/kernelbase.dll
-          else
-            echo "::warning::kernelbase-fibertrace.dll missing: env.MADEIRA_FIBER_TRACE = 1 does nothing in this IPA"
-          fi
-          # And its setupapi-optin.dll (env.MADEIRA_OPTIN_DLLS = setupapi): never ship one without the
-          # device node lock or with other exports than the shipped setupapi.dll.
-          if [ -f app/Madeira/arm64ec-windows/setupapi-optin.dll ]; then
-            python3 tools/patch-wine-setupapi-devinst-lock.py --verify app/Madeira/arm64ec-windows/setupapi-optin.dll \
-              app/Madeira/arm64ec-windows/setupapi.dll
-          else
-            echo "::warning::setupapi-optin.dll missing: env.MADEIRA_OPTIN_DLLS = setupapi does nothing in this IPA"
-          fi
-          # And the ASF source of env.MADEIRA_OPTIN_DLLS = mfasfsrcsnk,wmvdecod,wmadmod (Resident Evil 2/7): never ship the
-          # handler without the winedmo patch (an unpatched one hands the game to the generic handler, which cannot read ASF).
-          if [ -f app/Madeira/arm64ec-windows/mfasfsrcsnk-optin.dll ]; then
-            python3 tools/patch-wine-mfasfsrcsnk-winedmo.py --verify app/Madeira/arm64ec-windows/mfasfsrcsnk-optin.dll
-          else
-            echo "::warning::mfasfsrcsnk-optin.dll missing: env.MADEIRA_OPTIN_DLLS = mfasfsrcsnk does nothing in this IPA"
-          fi
-          for d in winedmo.dll wmvdecod-optin.dll wmadmod-optin.dll; do
-            [ -f "app/Madeira/arm64ec-windows/$d" ] || echo "::warning::$d missing: Resident Evil 2's cutscenes still end the game in this IPA"
-          done
-          # And the DxDiag provider of env.MADEIRA_OPTIN_DLLS = dxdiagn,ddraw (Far Cry 4): never ship one without the DirectShow
-          # patch (an unpatched one fails IDxDiagProvider::Initialize without devenum.dll, which a program treats as no provider).
-          if [ -f app/Madeira/arm64ec-windows/dxdiagn-optin.dll ]; then
-            python3 tools/patch-wine-dxdiagn-directshow.py --verify app/Madeira/arm64ec-windows/dxdiagn-optin.dll
-          else
-            echo "::warning::dxdiagn-optin.dll missing: env.MADEIRA_OPTIN_DLLS = dxdiagn does nothing in this IPA"
-          fi
-          # And the combase-optin.dll of env.MADEIRA_OPTIN_DLLS = combase (Unreal Engine 5's loading thread): never ship one without the
-          # implicit MTA, of another machine type, or with other exports than the shipped combase.dll.
-          if [ -f app/Madeira/arm64ec-windows/combase-optin.dll ]; then
-            python3 tools/patch-wine-combase-implicit-mta.py --verify app/Madeira/arm64ec-windows/combase-optin.dll \
-              app/Madeira/arm64ec-windows/combase.dll
-          else
-            echo "::warning::combase-optin.dll missing: env.MADEIRA_OPTIN_DLLS = combase does nothing in this IPA"
-          fi
-          # And its ntdll-sync.dll, which the unix loader maps by default: never
-          # ship one whose SRW and critical-section exports are not the x64 bodies
-          # or whose exports are not the shipped ntdll.dll's plus madeira_sync_x64_off.
-          if [ -f app/Madeira/arm64ec-windows/ntdll-sync.dll ]; then
-            python3 tools/patch-wine-ntdll-sync.py --verify app/Madeira/arm64ec-windows/ntdll-sync.dll \
-              app/Madeira/arm64ec-windows/ntdll.dll
-          else
-            echo "::warning::ntdll-sync.dll missing: every game maps the shipped ntdll.dll"
-          fi
-          # And ntdll-xsec.dll (thebcd69/bcd-games#4), mapped only by a game with env.MADEIRA_NTDLL_XSEC = 1
-          # (Diablo II: Resurrected): an ARM64EC image with the marker, the three log strings and the shipped ntdll.dll's exports.
-          if [ -f app/Madeira/arm64ec-windows/ntdll-xsec.dll ]; then
-            python3 tools/patch-wine-ntdll-xsec.py --verify app/Madeira/arm64ec-windows/ntdll-xsec.dll \
-              app/Madeira/arm64ec-windows/ntdll.dll
-          else
-            echo "::warning::ntdll-xsec.dll missing: Diablo II: Resurrected's env.MADEIRA_NTDLL_XSEC = 1 maps the shipped ntdll.dll"
-          fi
+      # PORT-ONLY STRIP-BUILD: only the sets a 32-bit game uses; a missing 32-bit build fails the run.
+      - name: SAMP - verify the DLLs a 32-bit game needs  # PORT-ONLY STRIP-BUILD
+        shell: bash  # PORT-ONLY STRIP-BUILD
+        run: |  # PORT-ONLY STRIP-BUILD
+          set -euo pipefail  # PORT-ONLY STRIP-BUILD
+          for f in aarch64-windows/{ntdll,wow64,wow64win,xtajit,dxgi,winemetal}.dll i386-windows/{ntdll,kernel32,d3d9,d3d9-emulated,dxgi,winemetal,dsound,ws2_32,dinput8}.dll; do  # PORT-ONLY STRIP-BUILD
+            test -f "app/Madeira/$f" || { echo "::error::missing app/Madeira/$f"; exit 1; }  # PORT-ONLY STRIP-BUILD
+          done  # PORT-ONLY STRIP-BUILD
 
       # tools/fetch-vcruntime.md: the VC++ runtime DLLs (twelve, and since
       # 2026-10-09 MFC's mfc140.dll and mfc140u.dll from the same package:
