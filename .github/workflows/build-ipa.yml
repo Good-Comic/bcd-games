@@ -7621,6 +7621,17 @@ jobs:
             exit 1
           fi
 
+      # PORT-ONLY STRIP-ARM64EC: a 32-bit target runs on the aarch64 core (WineProcessBridge.m); this set serves x64 programs.
+      - name: SAMP - remove the x64 (ARM64EC) Wine set from the app  # PORT-ONLY STRIP-ARM64EC
+        shell: bash  # PORT-ONLY STRIP-ARM64EC
+        run: |  # PORT-ONLY STRIP-ARM64EC
+          set -euo pipefail  # PORT-ONLY STRIP-ARM64EC
+          APP=build-out/Madeira.xcarchive/Products/Applications/Madeira.app  # PORT-ONLY STRIP-ARM64EC
+          test -f "$APP/aarch64-windows/xtajit.dll"  # PORT-ONLY STRIP-ARM64EC
+          test -f "$APP/i386-windows/ntdll.dll"  # PORT-ONLY STRIP-ARM64EC
+          du -sk "$APP/arm64ec-windows"  # PORT-ONLY STRIP-ARM64EC
+          find "$APP/arm64ec-windows" -mindepth 1 ! -name wineios.drv -delete  # PORT-ONLY STRIP-ARM64EC
+
       - name: Package the BCD unsigned IPA
         run: python3 tools/ota-variants.py package build-out/Madeira.xcarchive/Products/Applications/Madeira.app build-out ${{ steps.bn.outputs.n }}
 

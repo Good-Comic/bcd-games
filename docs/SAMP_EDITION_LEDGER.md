@@ -25,6 +25,7 @@ Statuses: TODO, COPIED (awaiting test), PORT-ONLY (awaiting test), TESTED, SAME,
 | 8.3 | Remove the Japanese locale font from the packaged app (MAP: strip-japanese-font) | PORT-ONLY (awaiting test) |
 | 8.4 | Remove the 64-bit Start menu test programs from the packaged app (MAP: strip-x64-tests) | PORT-ONLY (awaiting test) |
 | 9 | Wine configuration | TODO |
+| 9.1 | Remove the x64 (ARM64EC) Wine set from the packaged app (MAP: strip-arm64ec) | PORT-ONLY (awaiting test) |
 | 10 | FEX configuration | TODO |
 | 11 | DXMT and graphics configuration | TODO |
 | 11.1 | Stop building and bundling OpenGL and Vulkan libraries (MAP: strip-gl-vulkan) | PORT-ONLY (awaiting test) |
