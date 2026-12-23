@@ -1624,10 +1624,6 @@ struct ContentView: View {
         // madeira-bcd (round 632, GOG parts): an installed GOG game's install script writes its registry values into the prefix before
         // the start (BCDGOG.prepareStart, BCDGOGRegistry). No session runs here; any other entry, and GOG off, are not touched.
         if BCDGOG.enabled { BCDGOG.shared.prepareStart(entry) }
-        // madeira-bcd (2026-11-05): the experimental EA store (off by default): an EA game BCD installed first gets its licence, the registry keys, the EA
-        // app's environment and the stand-in for the EA app's local service, and this start runs again (SwiftEA/EALibrary.preLaunch). Any other
-        // start clears that environment if an EA start set it. EA off (env.BCD_EA unset or 0): nothing here.
-        guard !EALibrary.enabled || EALibrary.shared.preLaunch(entry, retry: { startLibraryEntry(entry) }) else { return }
         // madeira-bcd (lead, 2026-10-24): a launcher's own library entry (Battle.net, EA app) started from its library tile takes the
         // launcher's current block of lines too, as the Launchers tab's Open does (BCDLaunchersLive.entry). Build 597's Battle.net
         // fix never reached the owner's session because it was started from the tile and the block was still build 594's. Only the

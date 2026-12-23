@@ -79,7 +79,6 @@ struct BCDSteamSignInSheet: View {
             NotificationCenter.default.publisher(for: SteamSignIn.didChange).map { _ in () }.eraseToAnyPublisher(),
             BCDGOG.shared.objectWillChange.map { _ in () }.eraseToAnyPublisher(),
             BCDEpic.shared.objectWillChange.map { _ in () }.eraseToAnyPublisher(),
-            BCDStoresUI.shared.objectWillChange.map { _ in () }.eraseToAnyPublisher(),   // itch.io's and the EA store's cards (BCDStores/)
         ]
         // objectWillChange fires before the value changes: read on the next turn of the main queue.
         Publishers.MergeMany(changes).receive(on: DispatchQueue.main)
@@ -163,9 +162,4 @@ struct BCDSteamSignInSheet: View {
     /// Epic's own sign-in page and its sign-out, through the store's Epic hooks (epicAccountAction).
     func signInEpic() { BCDLiveStore.shared.signIn(.epic) }
     func signOutEpic() { BCDLiveStore.shared.signOut(.epic) }
-
-    /// itch.io's and the experimental EA store's cards under GOG's (BCDStores/BCDStoreCards.swift); they read their own stores.
-    var extraStoreCards: AnyView { AnyView(BCDStoreCards()) }
-    var extraStoreKey: String { BCDStoresUI.shared.key }
-    func closeExtraStoreQuestion() -> Bool { BCDStoresUI.shared.close() }
 }

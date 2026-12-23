@@ -66,10 +66,6 @@ import UniformTypeIdentifiers
             }
             // An installed Epic game is the library entry its install made (BCDLiveStoreEpic).
             if let id = BCDLiveStore.shared.epicEntryID(game.id) { return library.entries.first { $0.id == id } }
-            // An installed game of the experimental EA store is the library entry its install made (BCDLiveStoreEA).
-            if let id = BCDLiveStore.shared.eaEntryID(game.id) {
-                return library.entries.first { $0.id == id }
-            }
             guard game.store == .local else { return nil }
             return library.entries.first { $0.desktop != true && $0.steamAppID == nil && $0.title == game.title }
         }
@@ -111,10 +107,6 @@ import UniformTypeIdentifiers
         let advice = BCDLiveStore.shared.epicInstallAdvice(game.id)
         d.installBlocker = advice.blocker
         d.installWarning = advice.warning
-        // The same for an EA game (no PC download, anti-cheat).
-        let others = [BCDLiveStore.shared.eaInstallAdvice(game.id)]
-        if d.installBlocker == nil { d.installBlocker = others.compactMap(\.blocker).first }
-        if d.installWarning == nil { d.installWarning = others.compactMap(\.warning).first }
         // A Steam game before its install: what Steam says it downloads and takes (the selected depots), and its language.
         if let id, !game.state.isInstalled, let owned = steam.game(id) {
             d.downloadBytes = owned.downloadBytes.map { Int64(clamping: $0) }
@@ -138,7 +130,6 @@ import UniformTypeIdentifiers
         d.readiness = BCDReadinessLive.shared.note(for: entry) { [weak self] in self?.onChange?() }   // round 604: what the game's programs import that this device lacks
         // GOG's runtimes the game's build names that BCD does not install yet.
         d.storeNote = BCDLiveStore.shared.gogNote(game.id) ?? BCDLiveStore.shared.epicNote(game.id)
-            ?? BCDLiveStore.shared.eaNote(game.id)
         // The sections only while Options is open: nothing is built for what is not on screen.
         if settings {
             d.groups = [display(entry, profile), direct3D(entry, profile), compatibility(entry), controls(entry, profile), gyro(entry)]
@@ -155,9 +146,6 @@ import UniformTypeIdentifiers
             if !desktop { d.groups.append(saveBackupsGroup(game, entry)) }   // round 603: BCDSaveBackups/BCDGamePageLiveSaves.swift
             if !desktop { d.groups.append(helpGroup(game, entry)) }   // round 604: BCDGamePageLiveHelp.swift (debug run, game feedback, launch check)
             if !desktop { d.groups.append(libraryGroup(entry, gog: game.store == .gog || game.store == .epic)) }
-            // An EA game's name and pictures are the store's too: its Library group is GOG's and Epic's (no Name or Find on Steam row).
-            if !desktop, game.store == .ea,
-               let at = d.groups.lastIndex(where: { $0.id == "library" }) { d.groups[at] = libraryGroup(entry, gog: true) }
             if !desktop, let location = locationGroup(game, entry) { d.groups.append(location) }   // external drives: where the game is, Move to
         }
         if let id {
@@ -177,11 +165,6 @@ import UniformTypeIdentifiers
                 d.canRepair = BCDGOG.enabled && BCDGOG.shared.signedIn && !d.updating
             }
             storeCloudDetails(game, entry, into: &d)   // build 632: another store's cloud saves (off until the player turns them on)
-        } else if game.store == .ea {
-            // The same for an EA game (BCDLiveStoreEA). The EA store checks every installed file against EA's
-            // current build (Check files); GOG's Repair is above (build 632), Epic has no such check.
-            d.removal = .uninstall(frees: entry.folderBytes ?? game.size)
-            if game.store == .ea { d.canRepair = BCDLiveStore.shared.eaCanRepair(game.id) }
         } else if !desktop {
             d.removal = .removeFromLibrary
         }
@@ -846,8 +829,8 @@ import UniformTypeIdentifiers
 
     /// Where the game is installed and Move to (Madeira #464's Install Location, ExternalDrives.swift's GameMover): a Steam game
     /// moves between this device's Steam library and the SteamLibrary of each connected drive, a game added from Files between
-    /// C:\Games and each drive's Games folder. A move copies the game, checks the copy, then deletes the original. A GOG, Epic,
-    /// itch.io or EA game keeps the place its store installed it in (its store's records name that folder). Nil: nothing to show
+    /// C:\Games and each drive's Games folder. A move copies the game, checks the copy, then deletes the original. A GOG or Epic
+    /// game keeps the place its store installed it in (its store's records name that folder). Nil: nothing to show
     /// (no drive was ever added and the game is on this device).
     private func locationGroup(_ game: BCDGame, _ entry: LibraryEntry) -> BCDGameSettingGroup? {
         let drives = ExternalDrives.shared
@@ -998,7 +981,6 @@ import UniformTypeIdentifiers
     func opened(_ game: BCDGame) {
         dlcOpened(game)
         versionOpened(game)
-        BCDLiveStore.shared.eaOpened(game.id)
         BCDLiveStore.shared.epicOpened(game.id)
         guard game.state.isInstalled else { return }
         BCDLiveStore.shared.gogOpened(game.id)   // build 632: a look for an update of an installed GOG game (once in six hours)
@@ -1544,7 +1526,6 @@ import UniformTypeIdentifiers
             versionChanges,
             BCDLiveStore.shared.epicDetailChanges,
             storeCloudChanges,   // build 632: a sync of another store's cloud saves moved on
-            BCDLiveStore.shared.eaDetailChanges,
             GameMover.shared.$moving.dropFirst().map { _ in () }.eraseToAnyPublisher(),   // Location › Move to
             ExternalDrives.shared.$mounted.dropFirst().map { _ in () }.eraseToAnyPublisher(),
         ]

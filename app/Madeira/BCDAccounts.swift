@@ -144,8 +144,7 @@ struct BCDSteamSignIn: Equatable {
     /// Opens Epic's own sign-in page.
     func signInEpic()
     func signOutEpic()
-    /// The cards of the stores added after GOG and Epic Games (itch.io, the experimental EA store), drawn under GOG's. Empty where a copy has none
-    /// (the preview app); BCDAccountsLive brings them (BCDStores/BCDStoreCards.swift).
+    /// The cards of the stores added after GOG and Epic Games, drawn under GOG's. Empty where a copy has none (none does today).
     var extraStoreCards: AnyView { get }
     /// Changes whenever one of those cards opens or closes a question: the section sets A and B and the ring's order again.
     var extraStoreKey: String { get }

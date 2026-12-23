@@ -78,7 +78,6 @@ import os
             SteamSignInModel.shared.$accountName.map { _ in () }.eraseToAnyPublisher(),
             gogChanges,
             epicChanges,
-            eaChanges,     // BCDEA/BCDLiveStoreEA.swift: only while the experimental EA store is switched on
             // Steam for Windows (experimental; BCDSteamDesktopLive.swift): its switch was turned, or its client was installed.
             NotificationCenter.default.publisher(for: SteamDesktop.didChange).map { _ in () }.eraseToAnyPublisher(),
             // External drives (ExternalDrives.swift): a drive connected or removed moves games between "on this device" and
@@ -172,7 +171,6 @@ import os
     func libraryAppeared() {
         SteamGamesModel.shared.refresh()
         if SteamOwnedLibrary.enabled { SteamOwnedLibrary.shared.start(); SteamOwnedLibrary.shared.reconcileSession() }
-        eaAppeared()
         rebuild()
         refreshSystem()
         refreshMetadata()
@@ -184,7 +182,6 @@ import os
     func becameActive() {
         SteamGamesModel.shared.refresh()
         if SteamOwnedLibrary.enabled { SteamOwnedLibrary.shared.reconcileSession(); SteamOwnedLibrary.shared.refreshAfterForeground() }
-        eaBecameActive()
         refreshSystem()
     }
 
@@ -253,20 +250,18 @@ import os
         }
         gogMerge(&games)
         epicMerge(&games)
-        eaMerge(&games)
         games.sort { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
         if store.games != games { store.games = games }
 
         let downloads = downloadList(names: names) + gogDownloads() + epicDownloads()
-        let allDownloads = downloads + eaDownloads()   // the EA store's downloads (BCDEA/)
-        if store.downloads != allDownloads { store.downloads = allDownloads }
+        if store.downloads != downloads { store.downloads = downloads }
         let today = finished.filter { Calendar.current.isDateInToday($0.finished) }
         if store.finishedToday != today { store.finishedToday = today }
         let accounts = [
             BCDAccount(store: .steam, name: SteamSignInModel.shared.accountName, available: SteamSignIn.isEnabled || MadeiraDock.enabled),
             epicAccount(),
             gogAccount(),
-        ] + eaAccounts()
+        ]
         if store.accounts != accounts { store.accounts = accounts }
         noteSavesDiffer()
         refreshStorage()
@@ -640,7 +635,6 @@ import os
         startingGame = game.id
         if let entry = gogPlayEntry(game) { begin(entry, launch); return }
         if let entry = epicPlayEntry(game) { begin(entry, launch); return }
-        if let entry = eaPlayEntry(game) { begin(entry, launch); return }
         let library = LibraryModel.shared
         switch BCDLiveID.parse(game.id) {
         case .local(let id)?:
@@ -829,7 +823,6 @@ import os
     func signIn(_ front: BCDStoreFront) {
         if gogAccountAction(signIn: true, front) { return }
         if epicAccountAction(signIn: true, front) { return }
-        if eaAccountAction(signIn: true, front) { return }
         guard front == .steam else { return }
         settled { [weak self] in self?.sheet = .steamSignIn }
     }
@@ -837,21 +830,16 @@ import os
     func signOut(_ front: BCDStoreFront) {
         if gogAccountAction(signIn: false, front) { return }
         if epicAccountAction(signIn: false, front) { return }
-        if eaAccountAction(signIn: false, front) { return }
         guard front == .steam else { return }
         SteamSignInModel.shared.signOut()
     }
 
     func addGameFromFiles() { settled { [weak self] in self?.sheet = .addGame } }
 
-    /// Shows one of BCD's sheets once nothing covers the interface (the sheets of the stores added after GOG and Epic).
-    func present(_ sheet: BCDLiveSheet) { settled { [weak self] in self?.sheet = sheet } }
-
     func refreshLibrary() {
         Task { await SteamGamesModel.refreshAll() }
         gogRefresh()
         epicRefresh()
-        eaRefresh()
         rebuild()
     }
 }

@@ -76,7 +76,7 @@ OVERLAY = {
                         "faster but risks that. 0: no cap. A game's own config can set it. [bg-cpu] lines in the log."},
     "background-download": {"category": "App & front end", "title": "Keep downloads running in the background (minutes)",
                 "kind": "int", "default": "0", "sources": ["app/Madeira/BackgroundRun.swift"],
-                "note": "Minutes a Steam, Epic, GOG or EA download keeps going after you switch apps or lock "
+                "note": "Minutes a Steam, Epic or GOG download keeps going after you switch apps or lock "
                         "the screen, when iOS would otherwise stop it (before iOS 26, or when iOS refuses the system "
                         "download task). Then it pauses cleanly and continues when BCD is active again. 0: only iOS's "
                         "short grace period, as before."},

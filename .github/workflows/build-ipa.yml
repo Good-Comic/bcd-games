@@ -501,19 +501,6 @@ jobs:
         continue-on-error: true
         run: python3 tests/host/check-itch-7z.py
 
-      # The experimental EA store (app/Madeira/SwiftEA/, BCDEA/, docs/EA.md): the formats against Python's own libraries (AES, the LSX session key, the machine
-      # hash, pc_sign, zip and Zip64 directories, DEFLATE), then the store: Madeira's files byte for byte where BCD did not touch them, the EA constants, the
-      # store OFF unless env.BCD_EA is set and every hook behind that, the Keychain-only tokens, no credential in a log line, the registry writer and the
-      # machine BCD's launch reports compiled and run. Never contacts EA.
-      - name: Check the EA store's formats
-        if: ${{ !inputs.skip_checks }}
-        continue-on-error: true
-        run: python3 tests/host/check-ea-formats.py
-      - name: Check the EA store
-        if: ${{ !inputs.skip_checks }}
-        continue-on-error: true
-        run: python3 tests/host/check-ea.py --require-swift
-
       # madeira-bcd FORK-ONLY: the public alpha IPA is unsigned and carries nothing about the
       # owner (tools/make-alpha-ipa.py, owner 2026-10-17).
       - name: Check the alpha IPA tool

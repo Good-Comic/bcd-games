@@ -161,18 +161,6 @@
 		A1000F5E /* BCDEpic/BCDGamePageLiveCloud.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000F5E /* BCDGamePageLiveCloud.swift */; };
 		A1F73002 /* SwiftItch/ItchArchive.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2F73002 /* ItchArchive.swift */; };
 		A1F73005 /* SwiftItch/itch_7z.c in Sources */ = {isa = PBXBuildFile; fileRef = A2F73005 /* itch_7z.c */; };
-		A1F74001 /* SwiftEA/EAAPI.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2F74001 /* EAAPI.swift */; };
-		A1F74002 /* SwiftEA/EADownloader.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2F74002 /* EADownloader.swift */; };
-		A1F74003 /* SwiftEA/EAFormats.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2F74003 /* EAFormats.swift */; };
-		A1F74004 /* SwiftEA/EALicense.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2F74004 /* EALicense.swift */; };
-		A1F75001 /* BCDStores/BCDStoreCards.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2F75001 /* BCDStoreCards.swift */; };
-		A1F74005 /* SwiftEA/EAService.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2F74005 /* EAService.swift */; };
-		A1F74006 /* SwiftEA/EALibrary.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2F74006 /* EALibrary.swift */; };
-		A1F74007 /* SwiftEA/EARegistry.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2F74007 /* EARegistry.swift */; };
-		A1F74008 /* BCDEA/BCDEAMachine.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2F74008 /* BCDEAMachine.swift */; };
-		A1F74009 /* BCDEA/BCDEAMachineLive.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2F74009 /* BCDEAMachineLive.swift */; };
-		A1F7400A /* BCDEA/BCDLiveStoreEA.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2F7400A /* BCDLiveStoreEA.swift */; };
-		A1F7400B /* BCDEA/BCDEAViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2F7400B /* BCDEAViews.swift */; };
 		A1000FB5 /* BCDGeckoSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000FB5 /* BCDGeckoSection.swift */; };
 		A1000FB4 /* BCDGecko.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000FB4 /* BCDGecko.swift */; };
 		A1000FB3 /* BCDLaunchersLive.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000FB3 /* BCDLaunchersLive.swift */; };
@@ -675,18 +663,6 @@
 		A2F73002 /* ItchArchive.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SwiftItch/ItchArchive.swift"; sourceTree = "<group>"; };
 		A2F73005 /* itch_7z.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = "SwiftItch/itch_7z.c"; sourceTree = "<group>"; };
 		A2F73006 /* itch_7z.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "SwiftItch/itch_7z.h"; sourceTree = "<group>"; };
-		A2F74001 /* EAAPI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SwiftEA/EAAPI.swift"; sourceTree = "<group>"; };
-		A2F74002 /* EADownloader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SwiftEA/EADownloader.swift"; sourceTree = "<group>"; };
-		A2F74003 /* EAFormats.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SwiftEA/EAFormats.swift"; sourceTree = "<group>"; };
-		A2F74004 /* EALicense.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SwiftEA/EALicense.swift"; sourceTree = "<group>"; };
-		A2F75001 /* BCDStoreCards.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "BCDStores/BCDStoreCards.swift"; sourceTree = "<group>"; };
-		A2F74005 /* EAService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SwiftEA/EAService.swift"; sourceTree = "<group>"; };
-		A2F74006 /* EALibrary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SwiftEA/EALibrary.swift"; sourceTree = "<group>"; };
-		A2F74007 /* EARegistry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SwiftEA/EARegistry.swift"; sourceTree = "<group>"; };
-		A2F74008 /* BCDEAMachine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "BCDEA/BCDEAMachine.swift"; sourceTree = "<group>"; };
-		A2F74009 /* BCDEAMachineLive.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "BCDEA/BCDEAMachineLive.swift"; sourceTree = "<group>"; };
-		A2F7400A /* BCDLiveStoreEA.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "BCDEA/BCDLiveStoreEA.swift"; sourceTree = "<group>"; };
-		A2F7400B /* BCDEAViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "BCDEA/BCDEAViews.swift"; sourceTree = "<group>"; };
 		A2000FB5 /* BCDGeckoSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BCDGeckoSection.swift; sourceTree = "<group>"; };
 		A2000FB4 /* BCDGecko.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BCDGecko.swift; sourceTree = "<group>"; };
 		A2000FB3 /* BCDLaunchersLive.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BCDLaunchersLive.swift; sourceTree = "<group>"; };
@@ -1267,18 +1243,6 @@
 				A2F73002 /* ItchArchive.swift */,
 				A2F73005 /* itch_7z.c */,
 				A2F73006 /* itch_7z.h */,
-				A2F74001 /* EAAPI.swift */,
-				A2F74002 /* EADownloader.swift */,
-				A2F74003 /* EAFormats.swift */,
-				A2F74004 /* EALicense.swift */,
-				A2F75001 /* BCDStoreCards.swift */,
-				A2F74005 /* EAService.swift */,
-				A2F74006 /* EALibrary.swift */,
-				A2F74007 /* EARegistry.swift */,
-				A2F74008 /* BCDEAMachine.swift */,
-				A2F74009 /* BCDEAMachineLive.swift */,
-				A2F7400A /* BCDLiveStoreEA.swift */,
-				A2F7400B /* BCDEAViews.swift */,
 				A2000FB5 /* BCDGeckoSection.swift */,
 				A2000FB4 /* BCDGecko.swift */,
 				A2000FB3 /* BCDLaunchersLive.swift */,
@@ -1966,18 +1930,6 @@
 				A1000F5E /* BCDEpic/BCDGamePageLiveCloud.swift in Sources */,
 				A1F73002 /* SwiftItch/ItchArchive.swift in Sources */,
 				A1F73005 /* SwiftItch/itch_7z.c in Sources */,
-				A1F74001 /* SwiftEA/EAAPI.swift in Sources */,
-				A1F74002 /* SwiftEA/EADownloader.swift in Sources */,
-				A1F74003 /* SwiftEA/EAFormats.swift in Sources */,
-				A1F74004 /* SwiftEA/EALicense.swift in Sources */,
-				A1F75001 /* BCDStores/BCDStoreCards.swift in Sources */,
-				A1F74005 /* SwiftEA/EAService.swift in Sources */,
-				A1F74006 /* SwiftEA/EALibrary.swift in Sources */,
-				A1F74007 /* SwiftEA/EARegistry.swift in Sources */,
-				A1F74008 /* BCDEA/BCDEAMachine.swift in Sources */,
-				A1F74009 /* BCDEA/BCDEAMachineLive.swift in Sources */,
-				A1F7400A /* BCDEA/BCDLiveStoreEA.swift in Sources */,
-				A1F7400B /* BCDEA/BCDEAViews.swift in Sources */,
 				A1000FB5 /* BCDGeckoSection.swift in Sources */,
 				A1000FB4 /* BCDGecko.swift in Sources */,
 				A1000FB3 /* BCDLaunchersLive.swift in Sources */,

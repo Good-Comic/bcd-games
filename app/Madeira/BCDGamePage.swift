@@ -2867,7 +2867,7 @@ private struct BCDGameOptionsList: View {
         }
         if d.offersRepair(game) {
             rows.append(BCDGameRow(id: "repair", title: "Check and repair files", symbol: "wrench.and.screwdriver",
-                                   detail: "Compares every file with \(game?.store == .ea ? "EA's current build" : "Steam") and downloads what's missing or changed.",
+                                   detail: "Compares every file with Steam and downloads what's missing or changed.",
                                    run: request(.repair)))
         }
         if d.report {

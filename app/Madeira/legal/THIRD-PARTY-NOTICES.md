@@ -133,13 +133,11 @@ Do **not** assume that everything outside the submodules is original. It is not.
   gave permission to use it ("do whatever you want with it") in the Madeira
   Discord server on 2026-09-22; Will Faust is a member of that server and saw
   the message. Details and a per-file audit: `docs/STEAM_SIGNIN.md`.
-- `app/Madeira/SwiftItch/` (the archive readers of the removed itch.io store) and `app/Madeira/SwiftEA/` (the experimental EA store) are Madeira's, taken on
-  2026-11-05 from Madeira 5fda6a0 (v0.2.0): `ItchArchive.swift` by ft7t8drgwf-wq; `itch_7z.c`, `itch_7z.h` and
-  the files of `SwiftEA/` by the Madeira contributors; `SwiftEA/EARegistry.swift` is 125hz's registry writer under names of its
-  own. GPL-3.0-or-later with the Madeira Converter Exception; their headers are kept and BCD's changes are marked "Modified by
-  BCD". The EA protocol work follows Maxima (GPL-3.0; Sean Kahler, Nick Whelan,
-  Paweł Lidwin and the Maxima contributors) as knowledge only: no Maxima code is included. `itch_7z.c` is written
-  from 7-Zip's published 7z format description and calls zlib and liblzma, which the iOS SDK provides.
+- `app/Madeira/SwiftItch/` (the archive readers of the removed itch.io store) is Madeira's, taken on 2026-11-05 from Madeira
+  5fda6a0 (v0.2.0): `ItchArchive.swift` by ft7t8drgwf-wq; `itch_7z.c` and `itch_7z.h` by the Madeira contributors.
+  GPL-3.0-or-later with the Madeira Converter Exception; their headers are kept and BCD's changes are marked "Modified by
+  BCD". `itch_7z.c` is written from 7-Zip's published 7z format description and calls zlib and liblzma, which the iOS SDK
+  provides.
 
 Rather than claim authorship of whole directories: **original Madeira-authored
 files that do not carry another license notice are licensed under
@@ -357,13 +355,6 @@ lines alternate inside the functions BCD took.
 | `app/Madeira/SteamOwnedLibrary.swift` | portions | 119 | #490 ft7t8drgwf-wq 37; #381 wamei 31; #237 125hz 20; #491 ft7t8drgwf-wq 13; #382 wamei 8; #538 alantangok 4; #404 wamei 3; #493 ft7t8drgwf-wq 3 |
 | `app/Madeira/SteamRuntime.swift` | portions | 27 | #389 meshoklv 27 |
 | `app/Madeira/StikJITHelper.swift` | portions | 41 | `bbe0b12` wamei 37; `20c5218` wamei 4 |
-| `app/Madeira/SwiftEA/EAAPI.swift` | whole file | 429 | #523 ft7t8drgwf-wq 399; `dd398e2` ft7t8drgwf-wq 30 |
-| `app/Madeira/SwiftEA/EADownloader.swift` | whole file | 321 | #523 ft7t8drgwf-wq 273; `db80643` ft7t8drgwf-wq 37; `5c77821` ft7t8drgwf-wq 11 |
-| `app/Madeira/SwiftEA/EAFormats.swift` | whole file | 728 | #523 ft7t8drgwf-wq 728 |
-| `app/Madeira/SwiftEA/EALibrary.swift` | whole file | 277 | #523 ft7t8drgwf-wq 243; #443 Tabîrcă Nicolae-Eduard 23; #499 ft7t8drgwf-wq 11 |
-| `app/Madeira/SwiftEA/EALicense.swift` | whole file | 66 | #523 ft7t8drgwf-wq 66 |
-| `app/Madeira/SwiftEA/EARegistry.swift` | portions | 41 | `89ff82a` ft7t8drgwf-wq 41 |
-| `app/Madeira/SwiftEA/EAService.swift` | whole file | 240 | #523 ft7t8drgwf-wq 240 |
 | `app/Madeira/SwiftItch/ItchArchive.swift` | whole file | 289 | #499 ft7t8drgwf-wq 175; #520 ft7t8drgwf-wq 114 |
 | `app/Madeira/SwiftItch/itch_7z.c` | whole file | 815 | #520 ft7t8drgwf-wq 815 |
 | `app/Madeira/SwiftItch/itch_7z.h` | whole file | 37 | #520 ft7t8drgwf-wq 37 |
@@ -640,7 +631,6 @@ as those Wine files); BCD's section 7 terms do not apply to these lines. Counted
 | `app/Madeira/BCDEpic/EpicFormats.swift` | portions | 11 | #594 `6ec82989` SirDank and insertfloppy 11 |
 | `app/Madeira/DockInstallers.swift` | portions | 8 | #615 `ecb4ecc1` Russell Barton 8 |
 | `app/Madeira/SteamOwnedLibrary.swift` | portions | 8 | #620 NevesHenry 8 |
-| `app/Madeira/SwiftEA/EADownloader.swift` | portions | 10 | #594 `6ec82989` SirDank and insertfloppy 10 |
 | `app/Madeira/SwiftSteam/Content/DepotDownloader.swift` | portions | 26 | #620 NevesHenry 26 |
 | `build/ntdll-unix/env_ios.c` | portions | 16 | #611 NevesHenry 16 |
 | `build/ntdll-unix/process_ios.c` | portions | 5 | #615 `6cfcc828` Russell Barton 5 |

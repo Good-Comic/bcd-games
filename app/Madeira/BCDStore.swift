@@ -16,13 +16,12 @@ import SwiftUI
 // MARK: - What the interface shows
 
 enum BCDStoreFront: String, CaseIterable, Codable, Hashable {
-    case steam, epic, gog, ea, local
+    case steam, epic, gog, local
     var title: String {
         switch self {
         case .steam: return "Steam"
         case .epic: return "Epic Games"
         case .gog: return "GOG"
-        case .ea: return "EA games"
         case .local: return "Local"
         }
     }

@@ -47,13 +47,9 @@ Touch acceleration and Turing Complete's executable-page recheck and profile:
 (C) 2026 sky9662 (thebcd69/bcd-games pull requests #72 and #73), GPL-3.0-only,
 adapted by BCD on 2026-12-02. The full file list is in THIRD-PARTY-NOTICES.md.
 
-itch.io store (SwiftItch) and the experimental EA store (SwiftEA): taken from
-Madeira (v0.2.0); GPL-3.0-or-later with the exception, (C) 2026 ft7t8drgwf-wq
-and the Madeira contributors (SwiftEA/EARegistry.swift: 125hz). The itch.io
-calls follow go-itchio (MIT) and the EA protocol work follows Maxima (GPL-3.0)
-as knowledge only: no go-itchio and no Maxima code is included. The .7z reader
-(itch_7z.c) is written from 7-Zip's published format description and uses the
-iOS SDK's zlib and liblzma, linked dynamically.
+.7z reader of the removed itch.io store (SwiftItch): taken from Madeira (v0.2.0); GPL-3.0-or-later with the
+exception, (C) 2026 ft7t8drgwf-wq and the Madeira contributors. itch_7z.c is written from 7-Zip's published format
+description and uses the iOS SDK's zlib and liblzma, linked dynamically.
 
 Code from Madeira after BCD's fork (https://github.com/willfaust/Madeira, forked at its commit 279fd0f of
 2026-10-15): 16,769 lines in 161 files of BCD are identical to code that 23 people wrote for Madeira, taken
