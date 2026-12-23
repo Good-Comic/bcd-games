@@ -6788,6 +6788,7 @@ jobs:
           rm -f "$APP/arm64ec-windows/controller-test-x64.exe" "$APP/arm64ec-windows/d3d9-cube-x64.exe" "$APP/arm64ec-windows/d3d10-cube-x64.exe" "$APP/arm64ec-windows/d3d11-cube-x64.exe" "$APP/arm64ec-windows/frametime-test-x64.exe" "$APP/arm64ec-windows/gl-test-x64.exe" "$APP/arm64ec-windows/input-test-x64.exe" "$APP/arm64ec-windows/midi-test-x64.exe" "$APP/arm64ec-windows/resolution-test-x64.exe" "$APP/arm64ec-windows/sound-test-x64.exe" "$APP/arm64ec-windows/video-test-x64.exe" "$APP/arm64ec-windows/vulkan-test-x64.exe"  # PORT-ONLY STRIP-X64TESTS
           rm -f "$APP/aarch64-windows/wined3d.dll" "$APP/aarch64-windows/d3d9.dll" "$APP/aarch64-windows/opengl32.dll"  # PORT-ONLY STRIP-WINED3D
           rm -f "$APP/aarch64-windows/child-test.exe" "$APP/aarch64-windows/proc-test.exe" "$APP/aarch64-windows/texquad.exe" "$APP/aarch64-windows/triangle.exe" "$APP/aarch64-windows/winhttp-test.exe" "$APP/aarch64-windows/winemine.exe" "$APP/aarch64-windows/clock.exe" "$APP/aarch64-windows/mshtml.dll" "$APP/aarch64-windows/jscript.dll" "$APP/aarch64-windows/iexplore.exe"  # PORT-ONLY STRIP-AA64EXTRAS
+          rm -f "$APP/aarch64-windows/ieframe.dll" "$APP/aarch64-windows/vbscript.dll"  # PORT-ONLY STRIP-IEFRAME
 
       # PORT-ONLY SAMP-STRIP-GFX: nothing left over from a cache or an earlier step may reach the package.
       - name: SAMP - verify no OpenGL or Vulkan libraries in the app
@@ -6824,10 +6825,6 @@ jobs:
           name: BCD-unsigned-ipa
           path: build-out/*-unsigned.ipa
 
-      # Over-the-air install: sign with the owner's certificate (kept in the
-      # owner's PRIVATE bucket, never in the repository) and put the signed BCD IPA
-      # and its installation pages (7-day pre-signed links) in the same bucket.
-      # A signing/upload failure is caught by the private-bucket gate below.
       # Full logs as an artifact -- the annotations above are truncated, and
       # digging them out of the raw job log is painful.
       - uses: actions/upload-artifact@v4

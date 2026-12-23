@@ -35,6 +35,7 @@ Statuses: TODO, COPIED (awaiting test), PORT-ONLY (awaiting test), TESTED, SAME,
 | 9 | Wine configuration | TODO |
 | 9.1 | Remove the x64 (ARM64EC) Wine set from the packaged app (MAP: strip-arm64ec) | PORT-ONLY (awaiting test) |
 | 9.2 | Stop building unused 32-bit Wine modules and programs (MAP: strip-i386). Wine part built on Linux, DXMT skipped | PORT-ONLY (awaiting test) |
+| 9.3 | Remove ieframe.dll and vbscript.dll from the ARM64 set in the packaged app (MAP: strip-ieframe) | PORT-ONLY (awaiting test) |
 | 10 | FEX configuration | TODO |
 | 11 | DXMT and graphics configuration | TODO |
 | 11.1 | Stop building and bundling OpenGL and Vulkan libraries (MAP: strip-gl-vulkan) | PORT-ONLY (awaiting test) |
