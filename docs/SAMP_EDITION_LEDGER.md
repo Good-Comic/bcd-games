@@ -20,6 +20,7 @@ Statuses: TODO, COPIED (awaiting test), PORT-ONLY (awaiting test), TESTED, SAME,
 | 4.6 | Last green run warned: cnc-ddraw, d3d8to9 differ from SHA256SUMS (need for GTA SA not checked) | TODO |
 | 4.7 | Remove tracked dxcompiler-optin.dll before the package check, which failed on it (MAP: fix-dxc-check) | PORT-ONLY (awaiting test) |
 | 4.8 | Remove 39 host-test calls from fatal steps; four crashed on a removed step (MAP: fix-fatal-tests) | PORT-ONLY (awaiting test) |
+| 4.9 | Codemagic build: codemagic.yaml runs build-ipa.yml through tools/codemagic-run.py (MAP: codemagic) | PORT-ONLY (awaiting test) |
 | 5 | IPA compilation and packaging | TODO |
 | 6 | General BCD build baseline | TODO |
 | 7 | SA-MP dependency inventory (MAP: dependency-inventory), first pass only | TODO |

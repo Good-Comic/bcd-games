@@ -1,0 +1,38 @@
+# PORT-ONLY CODEMAGIC: BCD SA-MP unsigned IPA. Start manually on branch samp-edition.
+# The build steps stay in .github/workflows/build-ipa.yml; tools/codemagic-run.py runs them.
+workflows:
+  samp-ipa:
+    name: BCD SA-MP unsigned IPA
+    instance_type: mac_mini_m2
+    max_build_duration: 120
+    environment:
+      xcode: 26.4
+      vars:
+        SKIP_CHECKS: "true"
+    cache:
+      cache_paths:
+        - $HOME/bcd-cache
+    scripts:
+      - name: Prerequisites
+        script: |
+          python3 -c "import yaml" 2>/dev/null \
+            || pip3 install --user pyyaml \
+            || pip3 install --user --break-system-packages pyyaml
+          if ! command -v rustup >/dev/null; then
+            curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal
+          fi
+      - name: Submodules
+        script: |
+          git submodule sync --recursive
+          git submodule update --init --force --depth=1 --recursive --jobs 8 \
+            || git submodule update --init --force --depth=1 --recursive
+          if git submodule status --recursive | grep '^-'; then
+            echo "a submodule is not checked out"; exit 1
+          fi
+      - name: Build IPA
+        script: |
+          export PATH="$HOME/.cargo/bin:$PATH"
+          python3 tools/codemagic-run.py
+    artifacts:
+      - build-out/*-unsigned.ipa
+      - "*.log"
