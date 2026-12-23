@@ -43,6 +43,7 @@ Statuses: TODO, COPIED (awaiting test), PORT-ONLY (awaiting test), TESTED, SAME,
 | 11.4 | Remove the Direct3D 12 DLLs and test programs from the packaged app (MAP: strip-dx12-dlls) | PORT-ONLY (awaiting test) |
 | 11.5 | Remove wined3d, its d3d9 and opengl32 from the ARM64 set in the packaged app (MAP: strip-wined3d) | PORT-ONLY (awaiting test) |
 | 11.6 | Stop building d3d8to9, cnc-ddraw and the smoke tests (MAP: strip-opt-in-gfx) | PORT-ONLY (awaiting test) |
+| 11.7 | Stop building the Direct3D 12 unix side; index store off; OTA step removed (MAP: strip-d3d12-unix) | PORT-ONLY (awaiting test) |
 | 12 | Audio configuration | TODO |
 | 12.1 | Remove the General MIDI sound bank from the packaged app (MAP: strip-midi-bank) | PORT-ONLY (awaiting test) |
 | 13 | Input configuration | TODO |
@@ -54,4 +55,4 @@ Statuses: TODO, COPIED (awaiting test), PORT-ONLY (awaiting test), TESTED, SAME,
 | 19 | Runtime optimizations | TODO |
 | 20 | Dedicated packaging | TODO |
 | 21 | Performance measurements | TODO |
-| 22 | Final SA-MP compatibility verification | TODO |
+| 22 | Final SA-MP compatibility verification. User report: GTA SA (Steam) and SA-MP run (MAP: runtime-user-report) | TODO |

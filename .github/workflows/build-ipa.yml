@@ -4538,11 +4538,13 @@ jobs:
           path: |
             build/dxmt-ios/obj
             build/dxmt-ios/libdxmt_unix.a
-          key: dxmt-ios-v1-llvm15.0.7-${{ steps.dxmtkey.outputs.xc }}-${{ steps.dxmtkey.outputs.rev }}-${{ hashFiles('build/dxmt-ios/build.sh', 'build/dxmt-ios/*.sh', 'build/ntdll-unix/madeira_cfg.h', 'build/madeira_cfg.h', 'tools/patch-dxmt-*.py', 'tools/patch-airconv-*.py', 'tools/patch-winemetal-*.py', 'tools/patch-d3d11-src-*.py') }}
+          key: dxmt-ios-v1-llvm15.0.7-${{ steps.dxmtkey.outputs.xc }}-${{ steps.dxmtkey.outputs.rev }}-${{ hashFiles('build/dxmt-ios/build.sh', 'build/dxmt-ios/*.sh', 'build/dxmt-ios/d3d12_stub.c', 'build/ntdll-unix/madeira_cfg.h', 'build/madeira_cfg.h', 'tools/patch-dxmt-*.py', 'tools/patch-airconv-*.py', 'tools/patch-winemetal-*.py', 'tools/patch-d3d11-src-*.py') }}
 
       - name: Build dxmt-ios
         if: steps.dxmtcache.outputs.cache-hit != 'true'
         shell: bash
+        env:
+          MADEIRA_D3D12_STUB: "1"  # PORT-ONLY STRIP-D3D12-UNIX
         run: |
           set +e
           bash build/dxmt-ios/build.sh
@@ -4565,7 +4567,7 @@ jobs:
           path: |
             build/dxmt-ios/obj
             build/dxmt-ios/libdxmt_unix.a
-          key: dxmt-ios-v1-llvm15.0.7-${{ steps.dxmtkey.outputs.xc }}-${{ steps.dxmtkey.outputs.rev }}-${{ hashFiles('build/dxmt-ios/build.sh', 'build/dxmt-ios/*.sh', 'build/ntdll-unix/madeira_cfg.h', 'build/madeira_cfg.h', 'tools/patch-dxmt-*.py', 'tools/patch-airconv-*.py', 'tools/patch-winemetal-*.py', 'tools/patch-d3d11-src-*.py') }}
+          key: dxmt-ios-v1-llvm15.0.7-${{ steps.dxmtkey.outputs.xc }}-${{ steps.dxmtkey.outputs.rev }}-${{ hashFiles('build/dxmt-ios/build.sh', 'build/dxmt-ios/*.sh', 'build/dxmt-ios/d3d12_stub.c', 'build/ntdll-unix/madeira_cfg.h', 'build/madeira_cfg.h', 'tools/patch-dxmt-*.py', 'tools/patch-airconv-*.py', 'tools/patch-winemetal-*.py', 'tools/patch-d3d11-src-*.py') }}
 
       - name: Combine DXMT + LLVM into libdxmt_combined.a
         shell: bash
@@ -6670,7 +6672,7 @@ jobs:
           fi
           xcodebuild -project app/Madeira.xcodeproj \
             -scheme Madeira -sdk iphoneos -configuration Debug \
-            CODE_SIGNING_ALLOWED=NO "${pool_bss[@]}" \
+            CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO "${pool_bss[@]}" \
             archive -archivePath build-out/Madeira.xcarchive \
             > "$GITHUB_WORKSPACE/archive.log" 2>&1
           rc=$?
@@ -6826,36 +6828,6 @@ jobs:
       # owner's PRIVATE bucket, never in the repository) and put the signed BCD IPA
       # and its installation pages (7-day pre-signed links) in the same bucket.
       # A signing/upload failure is caught by the private-bucket gate below.
-      - name: Sign for OTA install (private bucket)
-        id: ota
-        continue-on-error: true
-        env:
-          B2_KEY_ID: ${{ secrets.B2_KEY_ID }}
-          B2_APP_KEY: ${{ secrets.B2_APP_KEY }}
-          B2_S3_ENDPOINT: ${{ secrets.B2_S3_ENDPOINT }}
-          B2_SIGN_BUCKET: ${{ secrets.B2_SIGN_BUCKET }}
-          SIGN_P12_PASSWORD: ${{ secrets.SIGN_P12_PASSWORD }}
-          OTA_MAIL_USER: ${{ secrets.OTA_MAIL_USER }}
-          OTA_MAIL_APP_PASSWORD: ${{ secrets.OTA_MAIL_APP_PASSWORD }}
-          OTA_MAIL_TO: ${{ secrets.OTA_MAIL_TO }}
-          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
-          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
-          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
-          R2_BUCKET: ${{ secrets.R2_BUCKET }}
-        run: bash tools/sign-and-publish-ota.sh build-out/Madeira-0.1.${{ steps.bn.outputs.n }}-unsigned.ipa ${{ steps.bn.outputs.n }}
-
-      # Owner's decision (2026-10-02): no IPA artifact on GitHub at all. The
-      # repository and its Actions are public, so an artifact is downloadable by
-      # anyone; the only copy of a build is the signed IPA in the owner's
-      # private R2 bucket (the OTA step above). If that step did not succeed,
-      # the build fails here instead of keeping the IPA somewhere public.
-      - name: Check the IPA reached the private bucket
-        continue-on-error: true
-        if: false
-        run: |
-          echo "::error::OTA signing/upload did not succeed: this build's IPA was not kept anywhere (no GitHub artifact by design)"
-          exit 1
-
       # Full logs as an artifact -- the annotations above are truncated, and
       # digging them out of the raw job log is painful.
       - uses: actions/upload-artifact@v4

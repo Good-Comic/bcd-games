@@ -137,7 +137,9 @@ compile_objcxx_arc() {
         echo "FAILED"; FAILED=$((FAILED+1)); FAILED_FILES="$FAILED_FILES $name"
     fi
 }
-if [[ -f "$BUILD_DIR/../madeira-d3d12/deps.sh" ]] && \
+if [ "${MADEIRA_D3D12_STUB:-0}" = "1" ]; then  # PORT-ONLY STRIP-D3D12-UNIX
+    compile_c "$BUILD_DIR/d3d12_stub.c" d3d12_stub  # PORT-ONLY STRIP-D3D12-UNIX
+elif [[ -f "$BUILD_DIR/../madeira-d3d12/deps.sh" ]] && \
    source "$BUILD_DIR/../madeira-d3d12/deps.sh"; then
     echo "=== madeira-d3d12 canary (Objective-C++, Metal Shader Converter) ==="
     compile_objcxx_arc "$REPO_ROOT/madeira-d3d12/tests/native/msc_canary.mm" \
