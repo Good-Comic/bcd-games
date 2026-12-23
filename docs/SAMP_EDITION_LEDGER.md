@@ -17,6 +17,7 @@ Statuses: TODO, COPIED (awaiting test), PORT-ONLY (awaiting test), TESTED, SAME,
 | 4.5 | .gitmodules names branches that do not exist on the FEX, wine, dxmt remotes (only main) | TODO |
 | 4.6 | Last green run warned: cnc-ddraw, d3d8to9 differ from SHA256SUMS (need for GTA SA not checked) | TODO |
 | 4.7 | Remove tracked dxcompiler-optin.dll before the package check, which failed on it (MAP: fix-dxc-check) | PORT-ONLY (awaiting test) |
+| 4.8 | Remove 39 host-test calls from fatal steps; four crashed on a removed step (MAP: fix-fatal-tests) | PORT-ONLY (awaiting test) |
 | 5 | IPA compilation and packaging | TODO |
 | 6 | General BCD build baseline | TODO |
 | 7 | SA-MP dependency inventory (MAP: dependency-inventory), first pass only | TODO |
@@ -30,7 +31,7 @@ Statuses: TODO, COPIED (awaiting test), PORT-ONLY (awaiting test), TESTED, SAME,
 | 8.7 | Remove ARM64 test programs, games and the HTML engine from the packaged app (MAP: strip-aa64-extras) | PORT-ONLY (awaiting test) |
 | 9 | Wine configuration | TODO |
 | 9.1 | Remove the x64 (ARM64EC) Wine set from the packaged app (MAP: strip-arm64ec) | PORT-ONLY (awaiting test) |
-| 9.2 | Stop building unused 32-bit Wine modules and programs (MAP: strip-i386) | PORT-ONLY (awaiting test) |
+| 9.2 | Stop building unused 32-bit Wine modules and programs (MAP: strip-i386). Wine part built on Linux, DXMT skipped | PORT-ONLY (awaiting test) |
 | 10 | FEX configuration | TODO |
 | 11 | DXMT and graphics configuration | TODO |
 | 11.1 | Stop building and bundling OpenGL and Vulkan libraries (MAP: strip-gl-vulkan) | PORT-ONLY (awaiting test) |
