@@ -66,11 +66,17 @@ else:
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+/* the caller of the server request; NULL here, so unset reads as off unless a test sets one */
+struct process { int wow; }; struct thread { struct process *process; };
+static struct thread *current;
+static int ios_process_is_wow64( const struct process *p ) { return p->wow; }
 ''' + new_fn + old_fn + r'''
 int main( int argc, char **argv )
 {
     int which = atoi( argv[1] );          /* 0 = new, 1 = old */
     const char *seq = argv[2];            /* u = unset, 1 = "1", 0 = "0", x = "yes" , z = "" , a = "11" */
+    static struct process p32 = { 1 }; static struct thread t32 = { &p32 };
+    if (argc > 3) current = &t32;          /* a 32-bit caller */
     for (; *seq; seq++)
     {
         int v;
@@ -98,9 +104,9 @@ int main( int argc, char **argv )
         r = subprocess.run([cc, "-O1", "-Wall", "-Werror", "-o", str(exe), str(c)], capture_output=True, text=True)
         check("the production function compiles on the host", r.returncode == 0, r.stderr[-1500:])
         if r.returncode == 0:
-            def run(which, seq):
+            def run(which, seq, *wow):
                 env = {k: v for k, v in os.environ.items() if k != "MADEIRA_REAL_SUSPEND"}
-                p = subprocess.run([str(exe), str(which), seq], capture_output=True, text=True, env=env, timeout=30)
+                p = subprocess.run([str(exe), str(which), seq, *wow], capture_output=True, text=True, env=env, timeout=30)
                 return p.stdout.strip(), [l for l in p.stderr.splitlines() if l.startswith("[real-susp]")]
 
             for seq, what in (("ucccu", "unset at the first call"), ("1ccc1", "1 at the first call"), ("0ccc", "0 at the first call"),
@@ -109,6 +115,8 @@ int main( int argc, char **argv )
                 b, lb = run(1, seq)
                 check("the first session is identical to the cached function (%s): same results, same log" % what,
                       a == b and la == lb and len(la) == 1, (a, b, la, lb))
+            a, la = run(0, "u0u1z", "wow")
+            check("a 32-bit caller: unset is on, 0 and empty are off, 1 is on", a == "10110", (a, la))
             a, la = run(0, "ucc1cc0cu")
             check("the new function follows the environment: off, on, off, off; one log line per change",
                   a == "000111000" and la == ["[real-susp] ml730 MADEIRA_REAL_SUSPEND=0", "[real-susp] ml730 MADEIRA_REAL_SUSPEND=1",

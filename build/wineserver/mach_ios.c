@@ -534,7 +534,9 @@ int ios_real_suspend_enabled(void)
      * run reads and logs exactly what the cached version did) */
     static int logged = -1;
     const char *e = getenv( "MADEIRA_REAL_SUSPEND" );
-    int env = (e && e[0] == '1') ? 1 : 0;
+    /* PORT-ONLY SAMP-SUSPEND: unset means on when the calling program is 32-bit (WoW64), so its SuspendThread stops the
+     * thread as on Windows; "0" turns it off. A set value decides for every caller, as before. */
+    int env = e ? e[0] == '1' : current && ios_process_is_wow64( current->process );
     if (env != __atomic_exchange_n( &logged, env, __ATOMIC_RELAXED ))
     {
         fprintf( stderr, "[real-susp] ml730 MADEIRA_REAL_SUSPEND=%d\n", env );
