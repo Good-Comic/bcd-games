@@ -737,16 +737,65 @@ static uint64_t ios_wow_cpu_context( struct thread *thread, uint64_t *cpu_out )
     return (cpu + IOS_WOW_CPURESERVED_SZ + 3) & ~(uint64_t)3;   /* TYPE_ALIGNMENT(I386_CONTEXT) */
 }
 
+/* Guest rip of host pc inside a translated block, from the block's (host, guest) delta list.
+ * SOURCE:FEX/FEXCore/Source/Interface/Core/Core.cpp:297 (ios_fex_rip_from_hostpc), with the
+ * vl64pair decoding of FEX/FEXCore/Source/Utils/variable_length_integer.h.  An unreadable
+ * entry ends the walk at the last instruction reached. */
+static uint64_t ios_wow_jit_rip( uint64_t block, uint64_t pc, uint64_t rip, uint64_t entry, uint32_t count )
+{
+    uint64_t host = block;
+    unsigned char e[17];
+    uint32_t i;
+
+    if (count > 0x4000) return rip;   /* implausible: keep the block's entry */
+    for (i = 0; i < count; i++)
+    {
+        int64_t arm, x86;
+        unsigned int len;
+
+        if (!ios_safe_read( entry, e, 1 )) break;
+        len = !(e[0] & 0x80) ? 1 : (e[0] & 0xc0) == 0x80 ? 2 : e[0] == 0xc0 ? 9 : 17;
+        if (len > 1 && !ios_safe_read( entry, e, len )) break;
+        if (len == 1)
+        {
+            arm = ((e[0] & 0x0f) + 1) * 4;
+            x86 = ((e[0] >> 4) & 7) + 1;
+        }
+        else if (len == 2)
+        {
+            arm = (int8_t)e[1] * 4;
+            x86 = (int8_t)(e[0] << 2) >> 2;
+        }
+        else if (len == 9)
+        {
+            int32_t v[2];
+            memcpy( v, e + 1, sizeof(v) );
+            arm = v[0];
+            x86 = v[1];
+        }
+        else
+        {
+            memcpy( &arm, e + 1, 8 );
+            memcpy( &x86, e + 9, 8 );
+        }
+        if (pc < host + arm) break;
+        host += arm;
+        rip += x86;
+        entry += len;
+    }
+    return rip;
+}
+
 /* PORT-ONLY wow-jit-context: registers of a thread halted inside a translated 32-bit block.
  * While FEX runs 32-bit code the CPU area is stale and the live values are in host
  * registers: x28 = CpuStateFrame, x4 x7 x5 x6 x8 x9 x10 x11 = eax ecx edx ebx esp ebp
  * esi edi (FEX Arm64Emitter.cpp, x32::SRA). The first word of the frame is the current
  * block's header; a host pc outside that block (dispatcher, helper, host code) is
- * refused. Eip is the block's entry, not the exact instruction; EFlags is not rebuilt.
+ * refused. EFlags is not rebuilt.
  * Patches the I386_CONTEXT image c and returns 1. */
 static int ios_wow_jit_regs( unsigned char *c, uint64_t pc, const uint64_t *x )
 {
-    uint64_t block = 0, tail[2];   /* JITCodeTail: Size, RIP */
+    uint64_t block = 0, tail[4];   /* JITCodeTail: Size, RIP, GuestSize, entry count and offset */
     uint32_t tail_off = 0;
 
     if (!x[28] || (x[28] & 7) || !ios_safe_read( x[28], &block, 8 ) || !block || pc < block) return 0;
@@ -754,7 +803,8 @@ static int ios_wow_jit_regs( unsigned char *c, uint64_t pc, const uint64_t *x )
         return 0;
     if (pc - block >= tail[0] || tail[0] > 0x1000000 || !tail[1] || (tail[1] >> 32)) return 0;
 
-    IOS_X86_U32( c, IOS_X86_EIP ) = tail[1];
+    IOS_X86_U32( c, IOS_X86_EIP ) = ios_wow_jit_rip( block, pc, tail[1], block + tail_off + (tail[3] >> 32),
+                                                     (uint32_t)tail[3] );
     IOS_X86_U32( c, IOS_X86_EAX ) = x[4];
     IOS_X86_U32( c, IOS_X86_ECX ) = x[7];
     IOS_X86_U32( c, IOS_X86_EDX ) = x[5];

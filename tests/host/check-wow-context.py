@@ -62,7 +62,9 @@ assert "fprintf" not in apply_ and "malloc" not in apply_, "nothing that locks s
 print("PASS: i386-only capture and apply; frame and fingerprint re-checked while halted; x18 kept; no stdio while halted")
 
 # wow-jit-context: registers from a translated block, against a fake memory
+# the delta entries are written by FEX's own encoder, so the C decoder is held to its format
 jit = r"""
+#include "Utils/variable_length_integer.h"
 #include <stdint.h>
 #include <string.h>
 static unsigned char mem[0x200];
@@ -75,6 +77,7 @@ static int ios_safe_read( uint64_t a, void *b, unsigned int n )
 """
 jit += "".join(f"#define {k} {v}\n" for k, v in offs.items())
 jit += re.search(r"#define IOS_X86_U32\(c, off\).*\n", src).group(0)
+jit += function(src, "static uint64_t ios_wow_jit_rip(")
 jit += function(src, "static int ios_wow_jit_regs(")
 jit += r"""
 int main(void)
@@ -89,18 +92,32 @@ int main(void)
     memcpy( mem + 0x100, &tail, 4 );           /* block header */
     memcpy( mem + 0x140, &size, 8 );
     memcpy( mem + 0x148, &rip, 8 );
+    /* one entry of each width: (host bytes, guest bytes) deltas */
+    static const int64_t delta[4][2] = { { 4, 3 }, { 8, -2 }, { 0x1000, 0x200 }, { 0x100000000ll, 5 } };
+    uint32_t count = 4, entries = 0x40;        /* at tail + 0x40 = 0x1180 */
+    unsigned char *enc = mem + 0x180;
+    for (i = 0; i < count; i++) enc += FEXCore::Utils::vl64pair::Encode( enc, delta[i][0], delta[i][1] );
+    memcpy( mem + 0x158, &count, 4 );
+    memcpy( mem + 0x15c, &entries, 4 );
+    {
+        static const uint64_t host[5] = { 0, 4, 12, 0x100c, 0x10000100cull };
+        static const uint64_t want[5] = { 0x401000, 0x401003, 0x401001, 0x401201, 0x401206 };
+        for (i = 0; i < 5; i++)
+            if (ios_wow_jit_rip( block, block + host[i], rip, 0x1180, count ) != want[i]) return 6;
+    }
     x[28] = 0x1000;
     for (i = 0; i < 8; i++) x[reg[i]] = 0xffffffff00000000ull + i + 1;
     if (ios_wow_jit_regs( c, block - 4, x ) || ios_wow_jit_regs( c, block + size, x )) return 1;
     if (IOS_X86_U32( c, IOS_X86_EIP )) return 2;
-    if (!ios_wow_jit_regs( c, block + 8, x ) || IOS_X86_U32( c, IOS_X86_EIP ) != 0x401000) return 3;
+    if (!ios_wow_jit_regs( c, block + 8, x ) || IOS_X86_U32( c, IOS_X86_EIP ) != 0x401003) return 3;
     for (i = 0; i < 8; i++) if (IOS_X86_U32( c, off[i] ) != i + 1) return 4;
     x[28] = 0;
     return ios_wow_jit_regs( c, block + 8, x ) ? 5 : 0;
 }
 """
 with tempfile.TemporaryDirectory() as t:
-    c = Path(t) / "jit.c"; c.write_text(jit)
-    subprocess.run(["cc", "-std=gnu11", "-Wall", "-Werror", str(c), "-o", str(Path(t) / "jit")], check=True)
+    c = Path(t) / "jit.cpp"; c.write_text(jit)
+    subprocess.run(["c++", "-std=c++20", "-Wall", "-Werror", "-I", str(root / "FEX/FEXCore/include"),
+                    "-I", str(root / "FEX/FEXCore/Source"), str(c), "-o", str(Path(t) / "jit")], check=True)
     subprocess.run([str(Path(t) / "jit")], check=True)
 print("PASS: translated-block registers are read; a pc outside the block is refused")
