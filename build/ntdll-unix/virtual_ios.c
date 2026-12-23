@@ -45449,7 +45449,9 @@ static int ios_samp_remote_write( HANDLE process, void *addr, const void *buffer
     if (!size || process == NtCurrentProcess() || process == GetCurrentProcess()) return 0;
     if (!ios_caller_is_samp_exe()) return 0;
     {
-        /* a 32-bit caller's pointer is a host address in ITS window: guest = addr - caller base */
+        /* PORT-ONLY SAMP-INJECT: wow64_NtWriteVirtualMemory has already moved addr into the TARGET's window
+         * (retarget_ptr, wine/dlls/wow64/wow64_private.h): guest = addr - target base. A pointer still in the
+         * caller's window, or already a guest address, is accepted too. */
         ULONG_PTR ios_samp_cbase = 0, ga = (ULONG_PTR)addr;
         static int ios_samp_shown;
         NTSTATUS qs = NtQueryInformationProcess( process, ProcessWineIosWowGuestBase, &gbase, sizeof(gbase), NULL );
@@ -45459,7 +45461,8 @@ static int ios_samp_remote_write( HANDLE process, void *addr, const void *buffer
             return 0;
         }
         NtQueryInformationProcess( NtCurrentProcess(), ProcessWineIosWowGuestBase, &ios_samp_cbase, sizeof(ios_samp_cbase), NULL );
-        if (ios_samp_cbase && ga >= ios_samp_cbase && ga - ios_samp_cbase < 0x100000000ull) ga -= ios_samp_cbase;
+        if (ga >= gbase && ga - gbase < 0x100000000ull) ga -= gbase;
+        else if (ios_samp_cbase && ga >= ios_samp_cbase && ga - ios_samp_cbase < 0x100000000ull) ga -= ios_samp_cbase;
         if (ga + size < ga || ga + size > 0x100000000ull)
         {
             if (ios_samp_shown++ < 8)

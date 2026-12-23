@@ -56,6 +56,7 @@ Statuses: TODO, COPIED (awaiting test), PORT-ONLY (awaiting test), TESTED, SAME,
 | 15 | GTA process discovery | TODO |
 | 16 | SA-MP module verification. Prior work: tools/samp-proxy (loads samp.dll), unverified | TODO |
 | 17 | Live process targeting. Prior work: samp.exe remote write/thread commits, unverified | TODO |
+| 17.1 | samp.exe remote write: accept the target-window address wow64 passes (MAP: samp-remote-write) | PORT-ONLY (awaiting test) |
 | 18 | Process lifetime monitoring | TODO |
 | 19 | Runtime optimizations | TODO |
 | 20 | Dedicated packaging | TODO |
