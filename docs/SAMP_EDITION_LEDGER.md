@@ -64,6 +64,7 @@ Statuses: TODO, COPIED (awaiting test), PORT-ONLY (awaiting test), TESTED, SAME,
 | 17.6 | sampcheck.exe takes the samp.exe cross-process write path (MAP: samp-check-fixes) | PORT-ONLY (awaiting test) |
 | 17.7 | SuspendThread does not stop a running thread; GetThreadContext, hardware breakpoint fail (MAP: samp-check-fixes) | TODO |
 | 17.8 | sampcheck in the tree; reports values and no stale error codes (MAP: sampcheck-diag) | PORT-ONLY (awaiting test) |
+| 17.9 | SuspendThread stops a running thread with `real-suspend = 1`: user run, 2026-12-23 (MAP: samp-check-results) | TESTED |
 | 18 | Process lifetime monitoring | TODO |
 | 19 | Runtime optimizations | TODO |
 | 20 | Dedicated packaging | TODO |
