@@ -1505,11 +1505,6 @@ jobs:
         if: ${{ !inputs.skip_checks }}
         continue-on-error: true
         run: python3 tests/host/check-opengl-ui.py --require-swift
-      - name: Check LOVE's GC64 LuaJIT substitution
-        if: ${{ !inputs.skip_checks }}
-        continue-on-error: true
-        run: python3 tests/host/check-luajit-compat.py
-
       # The EA app installer's MSI package (build 593, log 17:15:17): its first custom action ran in rundll32 and asked msiexec's
       # custom action server over a pipe; the server's first answer reached a running thread, no waiting thread could take it and BCD's
       # own Windows server dropped it (JunoInitializeSession 1603). env.MADEIRA_APC_BUSY_QUEUE = 1 keeps it on its thread: the real
@@ -3298,35 +3293,9 @@ jobs:
           path: toolchains/llvm-mingw-20260421-ucrt-macos-universal
           key: llvm-mingw-20260421-ucrt-macos-universal
 
-      # Bundle stock GC64 LuaJIT for LÖVE games and a second variant for
-      # games whose Lua scripts use C-style comments. The loader selects the
-      # variant for the session (build/wineserver/luajit_compat.c).
-      - name: Restore GC64 LuaJIT (LOVE games)
-        id: lovecache
-        uses: actions/cache/restore@v4
-        with:
-          path: |
-            app/Madeira/compat/love/lua51.dll
-            app/Madeira/compat/love/lua51.dll.version
-            app/Madeira/compat/lua-c-comments/lua51.dll
-            app/Madeira/licenses/LuaJIT-MIT.txt
-          key: luajit-gc64-v1-${{ hashFiles('build/luajit-x64/build.sh', 'build/luajit-x64/*.patch') }}
-
-      - name: Build the GC64 LuaJIT (LOVE games)
-        if: steps.lovecache.outputs.cache-hit != 'true' && env.MINGW_OK == '1'
-        continue-on-error: true
-        run: bash build/luajit-x64/build.sh
-
-      - name: Save GC64 LuaJIT (LOVE games)
-        if: steps.lovecache.outputs.cache-hit != 'true' && hashFiles('app/Madeira/compat/love/lua51.dll') != '' && hashFiles('app/Madeira/compat/lua-c-comments/lua51.dll') != ''
-        uses: actions/cache/save@v4
-        with:
-          path: |
-            app/Madeira/compat/love/lua51.dll
-            app/Madeira/compat/love/lua51.dll.version
-            app/Madeira/compat/lua-c-comments/lua51.dll
-            app/Madeira/licenses/LuaJIT-MIT.txt
-          key: luajit-gc64-v1-${{ hashFiles('build/luajit-x64/build.sh', 'build/luajit-x64/*.patch') }}
+      # PORT-ONLY STRIP-LUAJIT: the substitution is x64-only; GTA SA is 32-bit.
+      - name: SAMP - empty compat folder  # PORT-ONLY STRIP-LUAJIT
+        run: mkdir -p app/Madeira/compat  # PORT-ONLY STRIP-LUAJIT
 
       # env.MADEIRA_DXGI_BUDGET_EVENTS = 1 (opt-in): the budget-change events
       # tools/patch-dxgi-budget-events.py adds to dxgi-src.dll, checked (and
@@ -7688,9 +7657,9 @@ jobs:
           set -euo pipefail
           APP=build-out/Madeira.xcarchive/Products/Applications/Madeira.app
           test -d "$APP"
-          found=$(find "$APP/gl" "$APP/vulkan" -type f 2>/dev/null || true)
+          found=$(find "$APP/gl" "$APP/vulkan" "$APP/compat" -type f 2>/dev/null || true)  # PORT-ONLY STRIP-LUAJIT
           if [ -n "$found" ]; then
-            echo "::error::OpenGL or Vulkan files in the SAMP package: $found"
+            echo "::error::OpenGL, Vulkan or compat files in the SAMP package: $found"  # PORT-ONLY STRIP-LUAJIT
             exit 1
           fi
 

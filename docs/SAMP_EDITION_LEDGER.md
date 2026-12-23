@@ -20,6 +20,7 @@ Statuses: TODO, COPIED (awaiting test), PORT-ONLY (awaiting test), TESTED, SAME,
 | 6 | General BCD build baseline | TODO |
 | 7 | SA-MP dependency inventory (MAP: dependency-inventory), first pass only | TODO |
 | 8 | Dedicated runtime configuration | TODO |
+| 8.1 | Stop building and bundling the x64 LuaJIT replacements for LOVE games (MAP: strip-luajit) | PORT-ONLY (awaiting test) |
 | 9 | Wine configuration | TODO |
 | 10 | FEX configuration | TODO |
 | 11 | DXMT and graphics configuration | TODO |
