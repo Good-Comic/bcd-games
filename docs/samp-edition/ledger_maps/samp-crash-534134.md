@@ -51,3 +51,15 @@ Test (Linux): `check-gta-fault-diag.py`. Not compiled for iOS, not run on device
 
 Reading the next log: `active=0` means the col file was not loaded when the entity was added; `active=1` means it was
 loaded and gave this model nothing (file content or parsing); no covering slot means the startup pass never saw it.
+
+## 17.21 device result: diagnostic TESTED, crash open (base `4dfacad7`)
+Log 2026-12-23 20:42 (iPhone17,1, iOS 27.2). The crash is during the stock loading bar, before the game world.
+`model 3991: 0 col slots cover it (1 used, 0 loaded)`: the only col slot is the built-in one, so no `.col` entry of any
+IMG directory had been registered when the map was loaded.
+By gta-reversed `7beed6d` (`FileLoader.cpp` `LoadLevel`, `Streaming.cpp` `LoadCdDirectory`), the first IPL line runs
+`CStreaming::Init2`, then the collision pass, then `LoadScene`; `LoadCdDirectory` returns silently when the IMG does
+not open. Not established: whether `MODELS\\GTA3.IMG` failed to open, was read wrong, is missing or changed, or SA-MP
+changed this step.
+
+Next, no build needed: `env.MADEIRA_FILE_TRACE = 1` and `env.MADEIRA_FILE_TRACE_LIMIT = 100000` in `bcd.cfg`
+(`tools/patch-wine-file-trace.py`), then the `[file-trace]` lines for `.img`.
