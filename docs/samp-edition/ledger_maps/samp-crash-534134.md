@@ -89,3 +89,24 @@ Test: file offset of the immediate changed `C3` to `B8` (the game's own byte), o
   then installs the main hooks (`0x100a08e0`). `ret` at `0x4083C0` is written in the first stage.
 - Not established: how Windows registers GTA3.IMG with that byte in place (thread order, or a path not found statically).
 - Probe: `ios_gtaf_images`. Host test `check-gta-fault-diag.py`. Not compiled for iOS.
+
+## 17.25 [gta-fault] lists the hooks samp.dll wrote: PORT-ONLY (awaiting test)
+Device log 2026-12-24: `InitImageList` byte `0xc3`, images are only CARREC, SCRIPT, CUTSCENE, game state 8. The thread
+that called `RtlExitUserThread` from `samp.dll+0xc3ac6` (tid `00b4`, inside the launch thread at `0x100c3a80`) ended
+with status 0 before the crash. So it left its state wait; a missed state 7 is unlikely.
+Not established: whether the image hook was written, or written and not executed (stale translation).
+
+| design | destination | purpose |
+|---|---|---|
+| scan `0x401000`-`0x857000` for E8/E9 into `samp.dll` | `build/ntdll-unix/ios_gta_fault_diag.h` | name every hooked site without the DLL |
+
+Test (Linux): `check-gta-fault-diag.py`. Not compiled for iOS, not run.
+
+## 17.26 InitImageList byte restored: PORT-ONLY (not run on device)
+| design | destination | purpose |
+|---|---|---|
+| put `0xB8` back at `0x4083C0` at a protection change covering it, `gta_sa.exe -c` only | `build/ntdll-unix/ios_samp_imagelist.h`, `virtual_ios.c` | the game registers GTA3.IMG and GTA_INT.IMG itself |
+
+Risks: no protection change between the `ret` write and the call means no effect. If `samp.dll`'s own image hook runs
+too, archives are added twice (8 slots). `SAMP\` archives are still not loaded unless that hook runs.
+Test (Linux): `check-samp-imagelist.py`. Not compiled for iOS.

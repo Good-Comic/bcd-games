@@ -134,6 +134,39 @@ static void ios_gtaf_images( uint64_t win )
              used, first, state );
 }
 
+/* PORT-ONLY SAMP-GTA-FAULT: which calls and jumps of gta_sa.exe samp.dll redirected into itself. Every E8/E9 rel32 in the
+ * 1.0 US code range whose target lies inside the module. A listed site was written; this does not show that it ran. */
+static void ios_gtaf_hooks( uint64_t win, const struct ios_wn32_mod *mods, unsigned nmods )
+{
+    static uint8_t buf[0x1000 + 4];
+    uint32_t at, i, found = 0, unread = 0;
+    unsigned m;
+
+    for (m = 0; m < nmods && strcasecmp( mods[m].name, "samp.dll" ); m++) ;
+    if (m == nmods)
+    {
+        dprintf( STDERR_FILENO, "[gta-fault]   samp.dll not in the module list\n" );
+        return;
+    }
+    for (at = 0x401000; at < 0x857000; at += 0x1000)
+    {
+        if (!ios_av_args_read( win + at, buf, sizeof(buf) )) { unread++; continue; }
+        for (i = 0; i < 0x1000; i++)
+        {
+            uint32_t rel, to;
+
+            if (buf[i] != 0xe8 && buf[i] != 0xe9) continue;
+            memcpy( &rel, buf + i + 1, 4 );
+            to = at + i + 5 + rel;
+            if (to - mods[m].base >= mods[m].size) continue;
+            if (++found <= 128)
+                dprintf( STDERR_FILENO, "[gta-fault]   hook 0x%08x %s samp.dll+0x%x\n", at + i,
+                         buf[i] == 0xe8 ? "call" : "jmp", to - mods[m].base );
+        }
+    }
+    dprintf( STDERR_FILENO, "[gta-fault]   hooks into samp.dll: %u, unreadable pages: %u\n", found, unread );
+}
+
 /* 1 when a report was written */
 static int ios_gtaf_report( uint64_t win, const struct ios_wn32_mod *mods, unsigned nmods, const uint32_t r[8],
                             uint32_t eip, uint32_t addr )
@@ -150,6 +183,7 @@ static int ios_gtaf_report( uint64_t win, const struct ios_wn32_mod *mods, unsig
              "ESP=0x%08x EBP=0x%08x ESI=0x%08x EDI=0x%08x\n", addr, eip, r[0], r[1], r[2], r[3], r[4], r[5], r[6], r[7] );
     ios_gtaf_models( win, r );
     ios_gtaf_images( win );
+    ios_gtaf_hooks( win, mods, nmods );
     return 1;
 }
 
@@ -160,7 +194,8 @@ static __attribute__((noinline)) void ios_gta_fault_diag( const arm_thread_state
     extern uint64_t ios_native_rip_from_hostpc( uint64_t, uint64_t, const char ** );
     uint64_t pc = __darwin_arm_thread_state64_get_pc( *st ), base = st->__x[19], teb32_host, bb = 0, eip = 0;
     static const int reg[8] = { 4, 7, 5, 6, 8, 9, 10, 11 };
-    struct ios_wn32_mod mods[1];
+    static struct ios_wn32_mod mods[128];     /* static: the Mach thread stack is small */
+    unsigned nmods;
     uint32_t r[8], peb32 = 0;
     const char *why = "";
     int32_t woff = 0;
@@ -171,11 +206,11 @@ static __attribute__((noinline)) void ios_gta_fault_diag( const arm_thread_state
     if (!ios_av_args_read( thread_teb + IOS_WN32_TEB_WOWOFF, &woff, 4 ) || woff <= 0) return;
     teb32_host = thread_teb + (uint64_t)woff;
     if (!ios_av_args_read( teb32_host + IOS_WN32_TEB_PEB, &peb32, 4 ) || peb32 < 0x10000) return;
-    if (!ios_wn32_modules( base, peb32, mods, 1 )) return;     /* the first module is the program */
+    if (!(nmods = ios_wn32_modules( base, peb32, mods, 128 ))) return;     /* the first module is the program */
     for (k = 0; k < 8; k++) r[k] = (uint32_t)st->__x[reg[k]];
     /* exact EIP from FEX's block table; 0 in the report when it cannot be resolved */
     if (ios_av_args_read( st->__x[28], &bb, 8 ) && bb >= 0x10000) eip = ios_native_rip_from_hostpc( bb, pc, &why );
-    ios_gtaf_report( base, mods, 1, r, (uint32_t)eip, (uint32_t)(fault_addr - base) );
+    ios_gtaf_report( base, mods, nmods, r, (uint32_t)eip, (uint32_t)(fault_addr - base) );
 }
 
 #endif

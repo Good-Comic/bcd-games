@@ -86,6 +86,8 @@ Statuses: TODO, COPIED (awaiting test), PORT-ONLY (awaiting test), TESTED, SAME,
 | 17.22 | samp.dll writes ret over InitImageList (0x4083C0); one-byte test copy given to the user (MAP: samp-crash-534134) | TODO |
 | 17.23 | [gta-fault] also reports the IMG list, InitImageList byte and game state (MAP: samp-crash-534134) | PORT-ONLY (awaiting test) |
 | 17.24 | The IPA packaged an old xtajit.dll without this branch's FEX changes; rebuilt, and the build now fails on a stale one (MAP: samp-xtajit-stale) | PORT-ONLY (awaiting test) |
+| 17.25 | [gta-fault] lists the calls and jumps samp.dll wrote into gta_sa.exe (MAP: samp-crash-534134) | PORT-ONLY (awaiting test) |
+| 17.26 | gta_sa.exe InitImageList restored after samp.dll disables it, SA-MP launch only (MAP: samp-crash-534134) | PORT-ONLY (awaiting test) |
 | 18 | Process lifetime monitoring | TODO |
 | 19 | Runtime optimizations | TODO |
 | 20 | Dedicated packaging | TODO |

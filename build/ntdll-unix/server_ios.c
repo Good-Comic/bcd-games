@@ -6478,7 +6478,7 @@ size_t server_init_process_child( int child_fd_socket )
  * True when this process is gta_sa.exe and its command line has the whole word -c.
  * PORT-ONLY SAMP-CHECK: sampcheck.exe too. Its child is "sampcheck.exe -c"; run unsuspended, its first thread takes the
  * loader lock and then cannot be woken while the server still counts it suspended, so the injected thread deadlocks. */
-static int ios_keep_suspend_for_samp( void )
+int ios_keep_suspend_for_samp( void )
 {
     TEB *teb = NtCurrentTeb();
     RTL_USER_PROCESS_PARAMETERS *pp = teb && teb->Peb ? teb->Peb->ProcessParameters : NULL;

@@ -62,6 +62,11 @@ int main( void )
     }
     assert( ios_gtaf_models( w, r ) == 1 );
     assert( !ios_gtaf_report( w, &other, 1, r, 0x534134, 0 ) );
+    {
+        struct ios_wn32_mod two[2] = { gta, { 0x3000000, 0x300000, "samp.dll" } };
+        win[0x500ffe] = 0xe8; w32( 0x500fff, 0x3000010 - (0x500ffe + 5) );     /* a call across a page end */
+        ios_gtaf_hooks( w, two, 2 );
+    }
     strcpy( (char *)win + 0x8e48d8, "MODELS\\\\GTA3.IMG" ); win[0x4083c0] = 0xc3; win[0xc8d4c0] = 8;
     assert( ios_gtaf_report( w, &gta, 1, r, 0, 0 ) );          /* EIP not resolved, address 0: still reported */
     assert( !ios_gtaf_report( w, &gta, 1, r, 0, 0 ) );
@@ -85,4 +90,5 @@ assert 'col pool not readable' in out, out
 assert "col slot 1 'lan_test' models 18000-19500 active=0 required=1 refs=0 area=1.0,2.0,3.0,4.0" in out, out
 assert 'model 19000: 1 col slots cover it (1 used, 0 loaded)' in out, out
 assert 'image list: 1 of 8 used, InitImageList byte=0xc3, game state=8' in out, out
+assert 'hook 0x00500ffe call samp.dll+0x10' in out and 'hooks into samp.dll: 1, unreadable pages: 0' in out, out
 print('PASS: [gta-fault]')

@@ -42707,6 +42707,12 @@ static NTSTATUS ios_smc_trap_request( PVOID *addr_ptr, SIZE_T *size_ptr, char *b
  *             NtProtectVirtualMemory   (NTDLL.@)
  *             ZwProtectVirtualMemory   (NTDLL.@)
  */
+#ifdef WINE_IOS
+/* PORT-ONLY SAMP-IMAGELIST */
+extern int ios_keep_suspend_for_samp( void );   /* server_ios.c */
+#include "ios_samp_imagelist.h"
+#endif
+
 NTSTATUS WINAPI NtProtectVirtualMemory( HANDLE process, PVOID *addr_ptr, SIZE_T *size_ptr,
                                         ULONG new_prot, ULONG *old_prot )
 {
@@ -42839,6 +42845,7 @@ NTSTATUS WINAPI NtProtectVirtualMemory( HANDLE process, PVOID *addr_ptr, SIZE_T 
 #endif
 
 #ifdef WINE_IOS
+    ios_samp_keep_imagelist( (uintptr_t)base, size );   /* before samp.dll's restore drops write access */
     if (new_prot == MADEIRA_PAGE_SMC_TRAP || new_prot == MADEIRA_PAGE_SMC_UNTRAP)
         return ios_smc_trap_request( addr_ptr, size_ptr, base, size, new_prot, old_prot );
 #endif
@@ -42939,6 +42946,10 @@ NTSTATUS WINAPI NtProtectVirtualMemory( HANDLE process, PVOID *addr_ptr, SIZE_T 
 #endif
 
     server_leave_uninterrupted_section( &virtual_mutex, &sigset );
+
+#ifdef WINE_IOS
+    if (!status) ios_samp_keep_imagelist( (uintptr_t)base, size );
+#endif
 
 #ifdef WINE_IOS
     /* madeira-bcd: a failed read-only RESTORE inside a pool-copied image.
