@@ -11,6 +11,7 @@ Statuses: TODO, COPIED (awaiting test), PORT-ONLY (awaiting test), TESTED, SAME,
 | 2.1 | Runner label is a dispatch input, default rig-rig-ios; token read-only (MAP: rig-runner). Reverted: no job was picked up; owner asked for macos-15 only | SKIPPED |
 | 2.2 | One-job test workflow for the Rig runner, push to samp-edition only (MAP: rig-test). rig-rig-ios stayed queued; now tries rig-macos-15-small | PORT-ONLY (awaiting test) |
 | 2.3 | IPA build on macos-26-intel / macos-15-intel, generated from build-ipa.yml (MAP: intel-ci) | PORT-ONLY (awaiting test) |
+| 2.4 | IPA build on the Bitrise Build Hub pool, separate workflow (MAP: bitrise-ci) | PORT-ONLY (awaiting test) |
 | 3 | IPA build pipeline audit. Inputs, submodules, run history done (MAP: ci-gate-and-runner); 944 steps not all audited | TODO |
 | 4 | IPA dependency repairs | TODO |
 | 4.1 | Workflow repository gate accepts lompom/bcd (MAP: ci-gate-and-runner). Job started: run 51212137909 | TESTED |
