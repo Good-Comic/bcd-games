@@ -3380,9 +3380,9 @@ jobs:
         run: rm -rf FEX/build-wow64/CMakeCache.txt FEX/build-wow64/CMakeFiles/[0-9]*
 
       - name: Build xtajit.dll (WOW64, CPUID index fix)
-        # PORT-ONLY SAMP-XTAJIT: required. A skipped or failed build used to package the old committed module.
+        # PORT-ONLY SAMP-XTAJIT: a failed rebuild is allowed only if the committed module matches this tree.
         run: |
-          bash tools/build-xtajit-wow64.sh
+          bash tools/build-xtajit-wow64.sh || echo "::warning::xtajit.dll was not rebuilt; checking the committed one"
           python3 tools/check-xtajit-shipped.py
 
       - name: Save FEX WOW64 build

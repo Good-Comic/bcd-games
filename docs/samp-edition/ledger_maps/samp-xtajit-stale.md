@@ -32,3 +32,25 @@ cutscene archives (Knogle/libsamp `docs/re/samp_custom_asset_pipeline.md`, origi
 step did not happen, while `samp.dll`'s second patch stage did write game pages. Next if the crash stays: trace why
 that registration is not reached (original `samp.dll` RVA `0x4a210` calls `AddImageToList`, from the libsamp probe
 example).
+
+## 17.24 CI run 4 (commit `d6e68bdb`): the required step failed
+Log tail: `CMake Generate step failed`. The lines naming the CMake error are cut off: cause not established.
+Not reproduced on Linux (fresh build, and a build directory with foreign paths, both pass).
+
+| target | change |
+|---|---|
+| `tools/build-xtajit-wow64.sh` | configures from an empty directory; prints `CMake Error` lines on failure; writes the stamp |
+| `tools/check-xtajit-shipped.py`, `tools/xtajit-shipped.sha256` | ties the module to FEX revision, build script, overlays and its own bytes |
+| `.github/workflows/build-ipa*.yml` | a failed rebuild warns; the IPA is built only if the committed module matches the tree |
+
+Tests (Linux): with no compiler the check passes on the committed module; with an edited overlay it fails.
+Not run on CI. If the warning appears, read the `CMake Error` lines it now prints.
+
+## 17.24 cause of the failed configure (full log of run `d6e68bdb`)
+`CMake Error ... IMPORTED_IMPLIB not set for imported target "fmt::fmt"`: the Windows cross build used the macOS
+runner's `fmt` package. `FEX/Data/CMake/toolchain_mingw.cmake` sets `CMAKE_FIND_ROOT_PATH_MODE_PACKAGE ONLY` without a
+root path. `tools/build-xtajit-wow64.sh` now gives it an empty one and an empty `PKG_CONFIG_LIBDIR`; FEX uses
+`External/`. This replaces "cause not established" above.
+
+Test (Linux): with a fake host `fmtConfig.cmake` on `CMAKE_PREFIX_PATH` the old script fails on `fmt::fmt` (at the
+ninja stage, not at generate); the new one builds and `fmt_DIR` stays NOTFOUND. Not run on a macOS runner.

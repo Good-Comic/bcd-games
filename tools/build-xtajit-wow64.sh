@@ -77,16 +77,25 @@ python3 "$R/tools/patch-fex-ios-smc-guestprot.py" "$R/FEX" || { echo "::error::s
 restore() { git -C "$R/FEX" checkout -- "$CPUIDF" Source/Windows/Common/Priv.h Source/Windows/WOW64/Module.cpp "$OPDISPF" FEXCore/Source/Interface/Core/Core.cpp FEXCore/Source/Interface/Core/JIT/MiscOps.cpp FEXCore/Source/Interface/Core/JIT/AtomicOps.cpp FEXCore/include/FEXCore/Utils/ThreadPoolAllocator.h FEXCore/Source/Interface/IR/IntrusiveIRList.h FEXCore/Source/Interface/IR/IREmitter.h FEXCore/Source/Interface/Core/OpcodeDispatcher.h FEXCore/Source/Interface/Core/OpcodeDispatcher.cpp FEXCore/Source/Interface/Core/Frontend.h FEXCore/Source/Interface/Core/Frontend.cpp FEXCore/Source/Interface/Core/JIT/JIT.cpp Source/Windows/Common/InvalidationTracker.cpp Source/Windows/Common/InvalidationTracker.h FEXCore/Source/Interface/Core/X86Tables/SecondaryTables.cpp; }
 trap restore EXIT
 
+# PORT-ONLY SAMP-XTAJIT: always configure from empty. A restored build directory carries another run's paths and toolchain.
+rm -rf "$B"
+# PORT-ONLY SAMP-XTAJIT: a Windows cross build must not see the build machine's libraries. The toolchain file says packages come
+# from the root path only but names none, so macOS runners gave it Homebrew's fmt ("IMPORTED_IMPLIB not set"). An empty root and
+# an empty pkg-config directory leave FEX its own copies under External/.
+mkdir -p "$B/no-host-packages"
+export PKG_CONFIG_LIBDIR="$B/no-host-packages"
+unset PKG_CONFIG_PATH
 cmake -S "$R/FEX" -B "$B" -G Ninja -DCMAKE_BUILD_TYPE=Release \
     -DCMAKE_TOOLCHAIN_FILE="$R/FEX/Data/CMake/toolchain_mingw.cmake" \
     -DMINGW_TRIPLE=aarch64-w64-mingw32 \
+    -DCMAKE_FIND_ROOT_PATH="$B/no-host-packages" \
     -DFEX_IOS_HOST_BUILD=ON -DCMAKE_C_FLAGS=-DFEX_IOS_HOST \
     -DCMAKE_CXX_FLAGS=-DFEX_IOS_HOST -DCMAKE_ASM_FLAGS=-DFEX_IOS_HOST \
     -DENABLE_LTO=OFF -DENABLE_ASSERTIONS=OFF -DENABLE_JEMALLOC_GLIBC_ALLOC=OFF \
     -DBUILD_TESTING=OFF -DBUILD_FEXCONFIG=OFF -DENABLE_CCACHE=OFF -DBUILD_THUNKS=OFF \
     -DTUNE_ARCH=generic -DTUNE_CPU=none \
     -DCMAKE_POLICY_VERSION_MINIMUM=3.5 > "$B.cfg.log" 2>&1 \
-    || { tail -30 "$B.cfg.log"; exit 1; }
+    || { grep -A12 "CMake Error" "$B.cfg.log" | head -60; tail -30 "$B.cfg.log"; exit 1; }
 cmake --build "$B" --target wow64fex -j"$JOBS" > "$B.build.log" 2>&1 \
     || { grep -m 20 "error" "$B.build.log"; exit 1; }
 
@@ -97,4 +106,5 @@ if ! diff "$B.old-exports" "$B.new-exports"; then
     exit 1
 fi
 cp "$B/Bin/libwow64fex.dll" "$SHIP"
+python3 "$R/tools/check-xtajit-shipped.py" --stamp
 echo "::notice::xtajit.dll (WOW64) built from FEX $(git -C FEX rev-parse --short HEAD) with the CPUID index wrap, the TSD-slot TEB for the WinAPI shims, the thread-map guard and the 0x82 alias, and shipped"
