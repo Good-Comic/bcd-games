@@ -43,6 +43,7 @@ Statuses: TODO, COPIED (awaiting test), PORT-ONLY (awaiting test), TESTED, SAME,
 | 9.2 | Stop building unused 32-bit Wine modules and programs (MAP: strip-i386). Wine part built on Linux, DXMT skipped | PORT-ONLY (awaiting test) |
 | 9.3 | Remove ieframe.dll and vbscript.dll from the ARM64 set in the packaged app (MAP: strip-ieframe) | PORT-ONLY (awaiting test) |
 | 10 | FEX configuration | TODO |
+| 10.1 | Hot self-modifying-code pages on by default (`MADEIRA_SMC_HOT_PAGE=64`) for code-patching mods (MAP: samp-smc-hot) | PORT-ONLY (awaiting test) |
 | 11 | DXMT and graphics configuration | TODO |
 | 11.1 | Stop building and bundling OpenGL and Vulkan libraries (MAP: strip-gl-vulkan) | PORT-ONLY (awaiting test) |
 | 11.2 | Stop building and bundling the DirectX Shader Compiler, dxcompiler-optin.dll (MAP: strip-dxcompiler) | PORT-ONLY (awaiting test) |
