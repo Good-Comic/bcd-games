@@ -63,3 +63,14 @@ changed this step.
 
 Next, no build needed: `env.MADEIRA_FILE_TRACE = 1` and `env.MADEIRA_FILE_TRACE_LIMIT = 100000` in `bcd.cfg`
 (`tools/patch-wine-file-trace.py`), then the `[file-trace]` lines for `.img`.
+
+## 17.21 file trace: GTA3.IMG and GTA_INT.IMG never enter the image list (crash open)
+Log 2026-12-23 20:49, `MADEIRA_FILE_TRACE=1`, user reports `gta3.img` 937.7 MB.
+- `MODELS\GTA3.IMG` is opened once, status 0, before the `gta_sa.exe+0x6560` thread starts (`CdStreamInit`).
+- `GTA_INT.IMG` is never opened. The directory pass opens only `CARREC.IMG`, `SCRIPT.IMG`, `CUTSCENE.IMG`.
+- So `CStreaming::InitImageList` (`0x4083C0`, gta-reversed `7beed6d`) did not add its two archives.
+- No file under `SAMP\` is opened.
+- `samp.dll`'s thread (tid `00b4`) modifies code in page `0x408000` before this point.
+
+Not established: that `samp.dll` removes or replaces the step, or why a replacement does not run.
+Next: static analysis of the user's `samp.dll` for its writes to `0x4083C0` and its image-list hook.
