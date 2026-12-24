@@ -79,6 +79,7 @@ Statuses: TODO, COPIED (awaiting test), PORT-ONLY (awaiting test), TESTED, SAME,
 | 17.19 | All 32-bit libraries but Direct3D 12 and scanner/camera ones are built again (MAP: strip-i386). Compiled on Linux, not on macOS, not run | PORT-ONLY (awaiting test) |
 | 17.20 | [gta-fault] also reports from the BSD fault path, where the 0x534134 crash arrives (MAP: samp-crash-534134) | PORT-ONLY (awaiting test) |
 | 17.21 | [gta-fault] lists the col slots of a model without collision; 0x534134 traced to model 3991 in GetBoundRect (MAP: samp-crash-534134) | TESTED |
+| 17.22 | samp.dll writes ret over InitImageList (0x4083C0); one-byte test copy given to the user (MAP: samp-crash-534134) | TODO |
 | 18 | Process lifetime monitoring | TODO |
 | 19 | Runtime optimizations | TODO |
 | 20 | Dedicated packaging | TODO |

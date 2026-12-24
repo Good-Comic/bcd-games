@@ -74,3 +74,12 @@ Log 2026-12-23 20:49, `MADEIRA_FILE_TRACE=1`, user reports `gta3.img` 937.7 MB.
 
 Not established: that `samp.dll` removes or replaces the step, or why a replacement does not run.
 Next: static analysis of the user's `samp.dll` for its writes to `0x4083C0` and its image-list hook.
+
+## 17.22 samp.dll disables CStreaming::InitImageList (static analysis; test awaiting result)
+`samp.dll` 0.3.7-R5, SHA-256 `b72b5dbe725f81864ca3f78bc7063bda56cc05fc7188af822fa7a754432553a2`.
+- `0x100aa95b` writes `0xC3` (`ret`) to `0x4083C0`, after waiting for the original byte `0xB8` (`0x100aa470`).
+- The function (`0x100aa710`) runs from `0x100a0890`, on the thread `samp.dll` starts at load.
+- No literal reference to `AddImageToList` `0x407610`, `CdStreamOpen` `0x4067B0` or the image list `0x8E48D8` found.
+- Not established: how the archives are registered on Windows with this byte in place.
+
+Test: file offset of the immediate changed `C3` to `B8` (the game's own byte), one byte, user's copy. Not a port fix.
