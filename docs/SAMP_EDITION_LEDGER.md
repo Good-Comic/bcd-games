@@ -56,8 +56,8 @@ Statuses: TODO, COPIED (awaiting test), PORT-ONLY (awaiting test), TESTED, SAME,
 | 15 | GTA process discovery | TODO |
 | 16 | SA-MP module verification. Prior work: tools/samp-proxy (loads samp.dll), unverified | TODO |
 | 17 | Live process targeting. Prior work: samp.exe remote write/thread commits, unverified | TODO |
-| 17.1 | samp.exe remote write: accept the target-window address wow64 passes (MAP: samp-remote-write) | PORT-ONLY (awaiting test) |
-| 17.2 | Log remote thread creation, resume and LoadLibrary result (MAP: samp-inject-diag) | PORT-ONLY (awaiting test) |
+| 17.1 | samp.exe remote write: accept the target-window address wow64 passes (MAP: samp-remote-write) | TESTED |
+| 17.2 | Log remote thread creation, resume and LoadLibrary result (MAP: samp-inject-diag) | TESTED |
 | 17.3 | VirtualProtect with a read-only OldProtect pointer returns an error instead of faulting in the syscall (MAP: samp-readonly-oldprot) | TESTED |
 | 17.4 | Hold samp.exe's resume until LoadLibrary ends; OldProtect check uses the host page (MAP: samp-resume-wait) | PORT-ONLY (awaiting test) |
 | 17.5 | 32-bit programs write their own code with WriteProcessMemory by default (MAP: samp-check-fixes) | TESTED |
@@ -68,7 +68,8 @@ Statuses: TODO, COPIED (awaiting test), PORT-ONLY (awaiting test), TESTED, SAME,
 | 17.10 | A 32-bit caller's SuspendThread holds the thread when MADEIRA_REAL_SUSPEND is unset (MAP: samp-real-suspend) | PORT-ONLY (awaiting test) |
 | 17.11 | "sampcheck.exe -c" stays suspended like gta_sa.exe; its forced start deadlocked the remote thread on the loader lock (MAP: samp-check-suspend) | TESTED |
 | 17.12 | GetThreadContext reads registers of a thread running 32-bit code (MAP: samp-wow-context) | TESTED |
-| 17.13 | VirtualProtect with OldProtect in a read-only page stores the value and succeeds; replaces the 17.3 refusal (MAP: samp-oldprot-store) | PORT-ONLY (awaiting test) |
+| 17.13 | VirtualProtect with OldProtect in a read-only page stores the value and succeeds; replaces the 17.3 refusal (MAP: samp-oldprot-store) | TESTED |
+| 17.14 | BASS.dll unpacker jumps to 0x3482a074 during load; LoadLibrary returns 0, game runs without SA-MP (MAP: samp-bass-noexec) | TODO |
 | 18 | Process lifetime monitoring | TODO |
 | 19 | Runtime optimizations | TODO |
 | 20 | Dedicated packaging | TODO |
