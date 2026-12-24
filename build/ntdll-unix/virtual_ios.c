@@ -42845,7 +42845,7 @@ NTSTATUS WINAPI NtProtectVirtualMemory( HANDLE process, PVOID *addr_ptr, SIZE_T 
 #endif
 
 #ifdef WINE_IOS
-    ios_samp_keep_imagelist( (uintptr_t)base, size );   /* before samp.dll's restore drops write access */
+    ios_samp_keep_imagelist( (uintptr_t)base );   /* SAMP-IMAGELIST */
     if (new_prot == MADEIRA_PAGE_SMC_TRAP || new_prot == MADEIRA_PAGE_SMC_UNTRAP)
         return ios_smc_trap_request( addr_ptr, size_ptr, base, size, new_prot, old_prot );
 #endif
@@ -42948,7 +42948,7 @@ NTSTATUS WINAPI NtProtectVirtualMemory( HANDLE process, PVOID *addr_ptr, SIZE_T 
     server_leave_uninterrupted_section( &virtual_mutex, &sigset );
 
 #ifdef WINE_IOS
-    if (!status) ios_samp_keep_imagelist( (uintptr_t)base, size );
+    if (!status) ios_samp_keep_imagelist( (uintptr_t)base );
 #endif
 
 #ifdef WINE_IOS

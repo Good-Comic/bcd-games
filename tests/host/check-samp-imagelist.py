@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
-"""ios_samp_imagelist.h: the range test, the gta_sa.exe -c gate and the one-byte restore."""
+"""ios_samp_imagelist.h: the gta_sa.exe -c gate and the one-byte restore."""
 from pathlib import Path
 import shutil
 import subprocess
@@ -9,7 +9,7 @@ import tempfile
 
 root = Path(__file__).resolve().parents[2]
 header = root / 'build/ntdll-unix/ios_samp_imagelist.h'
-assert (root / 'build/ntdll-unix/virtual_ios.c').read_text().count('ios_samp_keep_imagelist( (uintptr_t)base, size )') == 2
+assert (root / 'build/ntdll-unix/virtual_ios.c').read_text().count('ios_samp_keep_imagelist( (uintptr_t)base )') == 2
 
 harness = r'''
 #include <assert.h>
@@ -29,12 +29,11 @@ static int mach_vm_write( int t, uint64_t a, uintptr_t p, int n )
 #include "HEADER"
 int main( void )
 {
-    assert( !ios_samp_keep_imagelist( 0x7200409000ULL, 0x1000 ) );
-    assert( !ios_samp_keep_imagelist( 0x408000, 0x1000 ) );
-    samp = 0; assert( !ios_samp_keep_imagelist( 0x7200408000ULL, 0x1000 ) ); samp = 1;
-    writable = 0; assert( !ios_samp_keep_imagelist( 0x7200408000ULL, 0x1000 ) && mem == 0xc3 ); writable = 1;
-    assert( ios_samp_keep_imagelist( 0x7200408000ULL, 0x1000 ) && mem == 0xb8 );
-    assert( !ios_samp_keep_imagelist( 0x7200408000ULL, 0x1000 ) );
+    assert( !ios_samp_keep_imagelist( 0x408000 ) );
+    samp = 0; assert( !ios_samp_keep_imagelist( 0x7200590000ULL ) ); samp = 1;
+    writable = 0; assert( !ios_samp_keep_imagelist( 0x7200590000ULL ) && mem == 0xc3 ); writable = 1;
+    assert( ios_samp_keep_imagelist( 0x7200590000ULL ) && mem == 0xb8 );     /* samp.dll's next VirtualProtect */
+    assert( !ios_samp_keep_imagelist( 0x7200590000ULL ) );
     return 0;
 }
 '''.replace('HEADER', str(header))

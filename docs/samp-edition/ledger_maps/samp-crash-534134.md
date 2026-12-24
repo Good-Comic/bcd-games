@@ -110,3 +110,14 @@ Test (Linux): `check-gta-fault-diag.py`. Not compiled for iOS, not run.
 Risks: no protection change between the `ret` write and the call means no effect. If `samp.dll`'s own image hook runs
 too, archives are added twice (8 slots). `SAMP\` archives are still not loaded unless that hook runs.
 Test (Linux): `check-samp-imagelist.py`. Not compiled for iOS.
+
+## 17.27 cause chain from source; range filter of 17.26 removed
+- SA-MP source (`Dryxio/samp-source`, `patches.cpp`): `ret` at `0x4083C0` is written on Windows too, then
+  `VirtualProtect` on `0x590099`; the page of `0x4083C0` is not restored. 17.26 filtered on that page and would miss.
+- `main.cpp`: `DllMain` detours `kernel32` file functions and serves files of `samp.saa` by name.
+- `gta-reversed` `Game.cpp`: `InitImageList` runs in `CGame::Init1`, after `samp.dll` loads, so it returns at once.
+- The device image list (CARREC, SCRIPT, CUTSCENE) has neither GTA archive. Inference, not verified: the archives
+  normally come from `IMG` lines of the `gta.dat` served from `samp.saa`, and the disk file was read instead.
+- Not established: why the detours do not take effect on the port.
+
+Fix: the check runs on every protection change. Test (Linux): `check-samp-imagelist.py`. Not compiled for iOS.
