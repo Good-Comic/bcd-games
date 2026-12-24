@@ -33,7 +33,7 @@ struct ios_wn32_mod { uint32_t base, size; char name[24]; };
 static uint8_t *win;
 static int ios_av_args_read( uint64_t a, void *b, size_t n )
 {
-    if (a < (uintptr_t)win + 0x10000 || a + n > (uintptr_t)win + 0xa00000) return 0;
+    if (a < (uintptr_t)win + 0x10000 || a + n > (uintptr_t)win + 0xd00000) return 0;
     memcpy( b, (void *)(uintptr_t)a, n ); return 1;
 }
 static unsigned ios_wn32_modules( uint64_t w, uint32_t peb, struct ios_wn32_mod *m, unsigned max )
@@ -46,7 +46,7 @@ int main( void )
     struct ios_wn32_mod gta = { 0x400000, 0x100000, "GTA_SA.EXE" }, other = { 0x400000, 0x100000, "speed.exe" };
     uint32_t r[8] = { 0, 0x500000, 0, 0xa2, 0x1000, 0, 0, 0 };
     uint64_t w;
-    win = calloc( 1, 0xa00000 ); w = (uintptr_t)win;
+    win = calloc( 1, 0xd00000 ); w = (uintptr_t)win;
     assert( ios_gtaf_models( w, r ) == -1 );
     w32( 0x40cd67, 0x600000 ); w32( 0x40cd58, 20000 );
     w32( 0x600000 + 19000 * 4, 0x500000 ); w32( 0x500004, 0x12345678 );
@@ -62,6 +62,7 @@ int main( void )
     }
     assert( ios_gtaf_models( w, r ) == 1 );
     assert( !ios_gtaf_report( w, &other, 1, r, 0x534134, 0 ) );
+    strcpy( (char *)win + 0x8e48d8, "MODELS\\\\GTA3.IMG" ); win[0x4083c0] = 0xc3; win[0xc8d4c0] = 8;
     assert( ios_gtaf_report( w, &gta, 1, r, 0, 0 ) );          /* EIP not resolved, address 0: still reported */
     assert( !ios_gtaf_report( w, &gta, 1, r, 0, 0 ) );
     assert( ios_gtaf_report( w, &gta, 1, r, 0x534134, 0 ) && ios_gtaf_report( w, &gta, 1, r, 2, 0 ) );
@@ -83,4 +84,5 @@ assert 'ECX=0x00500000 is model 19000: key=0x12345678' in out and '(NO COLLISION
 assert 'col pool not readable' in out, out
 assert "col slot 1 'lan_test' models 18000-19500 active=0 required=1 refs=0 area=1.0,2.0,3.0,4.0" in out, out
 assert 'model 19000: 1 col slots cover it (1 used, 0 loaded)' in out, out
+assert 'image list: 1 of 8 used, InitImageList byte=0xc3, game state=8' in out, out
 print('PASS: [gta-fault]')

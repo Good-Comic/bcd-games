@@ -2425,6 +2425,9 @@ static void *wine_process_thread(void *arg) {
                  * faults and retranslates. FEX stops write-protecting a page after 64 such faults in one second and checks its blocks
                  * instead. Overwrite 0: a value from bcd.cfg or the game's file wins; "0" turns it off. */
                 setenv("MADEIRA_SMC_HOT_PAGE", "64", 0);
+                /* PORT-ONLY SAMP-SMC-HOT: each code invalidation otherwise decommits the thread's call-return stack (8 MB per
+                 * write fault in the SA-MP log). At most one such reset per thread every 50 ms; "0" resets every time. */
+                setenv("MADEIRA_CALLRET_RESET_RATE", "50", 0);
                 /* madeira-bcd (upstream Madeira #567 by nekodesusan-prog, BCDJapanese.c): env.MADEIRA_JAPANESE = 1, after the game's own
                  * lines: Wine's system and user locale ja-JP (LC_ALL = ja_JP.UTF-8 unless the file already set a Japanese one, so ANSI and
                  * OEM code page 932) and the extra code page tables (MADEIRA_NLS_EXTRA), only when the bundle has the font. The session
@@ -4075,6 +4078,7 @@ static void wine_session_end(void)
     unsetenv("MADEIRA_WIN64_FRESH");  /* madeira-bcd: likewise (the rebuilt 64-bit Wine set; read by the unix loader and linked above per session) */
     unsetenv("MADEIRA_ANON_LDADDAL32"); /* build 608: opt-in belongs only to the game that enabled it */
     unsetenv("MADEIRA_SMC_HOT_PAGE");   /* SAMP-SMC-HOT: the next launch sets its own */
+    unsetenv("MADEIRA_CALLRET_RESET_RATE");   /* SAMP-SMC-HOT: likewise */
     unsetenv("MADEIRA_REAL_SUSPEND");   /* a game's switch is its own: the server reads it per session now (mach_ios.c ios_real_suspend_enabled), so a later game must not inherit it */
     unsetenv("MADEIRA_FIRST_PROC_OWN_EXIT_FLAG");   /* a game's switch is its own (server_ios.c ios_process_exiting_ptr reads it when a process exits) */
     /* madeira-bcd: Diablo II: Resurrected's executable-section switches (thebcd69/bcd-games#4), likewise */

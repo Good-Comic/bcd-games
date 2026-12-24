@@ -83,3 +83,9 @@ Next: static analysis of the user's `samp.dll` for its writes to `0x4083C0` and 
 - Not established: how the archives are registered on Windows with this byte in place.
 
 Test: file offset of the immediate changed `C3` to `B8` (the game's own byte), one byte, user's copy. Not a port fix.
+
+## 17.23 static analysis of the original samp.dll (SHA-256 b72b5dbe...) and image probe
+- Launch thread `0x100c3a80`: patches (`0x100aa710`, sets game state `0xC8D4C0`=5), then polls with `Sleep(5)` until state 7,
+  then installs the main hooks (`0x100a08e0`). `ret` at `0x4083C0` is written in the first stage.
+- Not established: how Windows registers GTA3.IMG with that byte in place (thread order, or a path not found statically).
+- Probe: `ios_gtaf_images`. Host test `check-gta-fault-diag.py`. Not compiled for iOS.

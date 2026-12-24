@@ -44,6 +44,7 @@ Statuses: TODO, COPIED (awaiting test), PORT-ONLY (awaiting test), TESTED, SAME,
 | 9.3 | Remove ieframe.dll and vbscript.dll from the ARM64 set in the packaged app (MAP: strip-ieframe) | PORT-ONLY (awaiting test) |
 | 10 | FEX configuration | TODO |
 | 10.1 | Hot self-modifying-code pages on by default (`MADEIRA_SMC_HOT_PAGE=64`) for code-patching mods (MAP: samp-smc-hot) | PORT-ONLY (awaiting test) |
+| 10.2 | Call-return stack reset limited to one per thread per 50 ms (`MADEIRA_CALLRET_RESET_RATE=50`) (MAP: samp-smc-hot) | PORT-ONLY (awaiting test) |
 | 11 | DXMT and graphics configuration | TODO |
 | 11.1 | Stop building and bundling OpenGL and Vulkan libraries (MAP: strip-gl-vulkan) | PORT-ONLY (awaiting test) |
 | 11.2 | Stop building and bundling the DirectX Shader Compiler, dxcompiler-optin.dll (MAP: strip-dxcompiler) | PORT-ONLY (awaiting test) |
@@ -81,6 +82,7 @@ Statuses: TODO, COPIED (awaiting test), PORT-ONLY (awaiting test), TESTED, SAME,
 | 17.20 | [gta-fault] also reports from the BSD fault path, where the 0x534134 crash arrives (MAP: samp-crash-534134) | PORT-ONLY (awaiting test) |
 | 17.21 | [gta-fault] lists the col slots of a model without collision; 0x534134 traced to model 3991 in GetBoundRect (MAP: samp-crash-534134) | TESTED |
 | 17.22 | samp.dll writes ret over InitImageList (0x4083C0); one-byte test copy given to the user (MAP: samp-crash-534134) | TODO |
+| 17.23 | [gta-fault] also reports the IMG list, InitImageList byte and game state (MAP: samp-crash-534134) | PORT-ONLY (awaiting test) |
 | 18 | Process lifetime monitoring | TODO |
 | 19 | Runtime optimizations | TODO |
 | 20 | Dedicated packaging | TODO |

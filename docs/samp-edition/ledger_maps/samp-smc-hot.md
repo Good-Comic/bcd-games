@@ -15,3 +15,8 @@ FEX's own write trap and are not evidence of a protection bug.
 Differences: the settings catalog still shows default 0 (its check requires it); the app now sets 64 when unset.
 Off switch: `bcd.cfg` `env.MADEIRA_SMC_HOT_PAGE = 0`. Table limit: 64 hot pages.
 Not compiled for iOS, not run on device. Success line in the log: `[smc-hot] wow64: hot SMC pages on`.
+
+## 10.2 call-return reset rate: PORT-ONLY (awaiting test)
+FEX `a0ee5272` `FEXCore/Source/Interface/Core/Core.cpp:2431` reads the key; `WineProcessBridge.m` defaults it to 50 (upstream's
+value per that file). Log: an 8 MB `[vfree]` on tid 00b0 before each SMC fault line. Off: `env.MADEIRA_CALLRET_RESET_RATE = 0`.
+Success line: `[callret] invalidation resets skipped=`. Not run on device.

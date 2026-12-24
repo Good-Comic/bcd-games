@@ -111,6 +111,29 @@ static int ios_gtaf_models( uint64_t win, const uint32_t r[8] )
     return found;
 }
 
+/* PORT-ONLY SAMP-GTA-FAULT: were the IMG archives registered? CStreaming::InitImageList 0x4083C0 (its first byte; samp.dll
+ * writes ret there), gGameState 0xC8D4C0, and the 8 entries of 0x30 bytes at 0x8E48D8 (name[40], ..., handle +0x2C).
+ * SOURCE:plugin_sa/game_sa/CStreaming.h tStreamingFileDesc (layout; address from samp-crash-534134.md). */
+static void ios_gtaf_images( uint64_t win )
+{
+    uint8_t first = 0, state = 0, e[0x30];
+    unsigned i, used = 0;
+
+    ios_av_args_read( win + 0x4083c0, &first, 1 );
+    ios_av_args_read( win + 0xc8d4c0, &state, 1 );
+    for (i = 0; i < 8; i++)
+    {
+        int32_t handle;
+
+        if (!ios_av_args_read( win + 0x8e48d8 + i * 0x30, e, sizeof(e) ) || !e[0]) continue;
+        used++;
+        memcpy( &handle, e + 0x2c, 4 );
+        dprintf( STDERR_FILENO, "[gta-fault]   image %u '%.40s' handle=0x%08x\n", i, (const char *)e, (uint32_t)handle );
+    }
+    dprintf( STDERR_FILENO, "[gta-fault]   image list: %u of 8 used, InitImageList byte=0x%02x, game state=%u\n",
+             used, first, state );
+}
+
 /* 1 when a report was written */
 static int ios_gtaf_report( uint64_t win, const struct ios_wn32_mod *mods, unsigned nmods, const uint32_t r[8],
                             uint32_t eip, uint32_t addr )
@@ -126,6 +149,7 @@ static int ios_gtaf_report( uint64_t win, const struct ios_wn32_mod *mods, unsig
     dprintf( STDERR_FILENO, "[gta-fault] NULL access 0x%08x at EIP 0x%08x; EAX=0x%08x ECX=0x%08x EDX=0x%08x EBX=0x%08x "
              "ESP=0x%08x EBP=0x%08x ESI=0x%08x EDI=0x%08x\n", addr, eip, r[0], r[1], r[2], r[3], r[4], r[5], r[6], r[7] );
     ios_gtaf_models( win, r );
+    ios_gtaf_images( win );
     return 1;
 }
 
