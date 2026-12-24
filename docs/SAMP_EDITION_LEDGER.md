@@ -71,6 +71,7 @@ Statuses: TODO, COPIED (awaiting test), PORT-ONLY (awaiting test), TESTED, SAME,
 | 17.13 | VirtualProtect with OldProtect in a read-only page stores the value and succeeds; replaces the 17.3 refusal (MAP: samp-oldprot-store) | TESTED |
 | 17.14 | BASS.dll unpacker jumps to 0x3482a074 during load; LoadLibrary returns 0, game runs without SA-MP (MAP: samp-bass-noexec) | PORT-ONLY (awaiting test) |
 | 17.15 | gta_sa.exe NULL read at 0x534134 after samp.dll loads (MAP: samp-crash-534134) | TODO |
+| 17.16 | [gta-fault]: a NULL access in gta_sa.exe logs the model ID and collision pointer behind each register (MAP: samp-crash-534134) | PORT-ONLY (awaiting test) |
 | 18 | Process lifetime monitoring | TODO |
 | 19 | Runtime optimizations | TODO |
 | 20 | Dedicated packaging | TODO |

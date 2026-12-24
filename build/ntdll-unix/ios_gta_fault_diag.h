@@ -1,0 +1,114 @@
+/* PORT-ONLY SAMP-GTA-FAULT: [gta-fault], which model a NULL read of gta_sa.exe (1.0 US) is about.
+ *
+ * SPDX-License-Identifier: GPL-3.0-only
+ *
+ * SA-MP sessions stop on a NULL read at gta_sa.exe 0x534134 with a pointer into samp.dll in ECX
+ * (docs/samp-edition/ledger_maps/samp-crash-534134.md). The registers alone do not name the object. This looks every
+ * register up in the game's model info table and prints the model ID, its name key and its collision pointer.
+ *
+ * SOURCE:plugin_sa/game_sa/CModelInfo.cpp:9-10 (DK22Pac/plugin-sdk 15f15b6): the table pointer and the count are read
+ * from the operands at 0x40CD67 and 0x40CD58, so a table moved by SA-MP or a limit adjuster is followed.
+ * SOURCE:plugin_sa/game_sa/CBaseModelInfo.h: after the vtable, key +0x04, TXD index +0x0A, flags +0x12, colModel +0x14.
+ *
+ * Log only, always on, gta_sa.exe only, three reports a session, every read fault-safe.
+ * Needs ios_av_args_read and struct ios_wn32_mod. */
+#ifndef IOS_GTA_FAULT_DIAG_H
+#define IOS_GTA_FAULT_DIAG_H
+
+#include <strings.h>
+
+#define IOS_GTAF_TABLE_OPERAND 0x40cd67u
+#define IOS_GTAF_COUNT_OPERAND 0x40cd58u
+#define IOS_GTAF_MAX_MODELS    0x10000u
+#define IOS_GTAF_CHUNK         512u
+
+/* r: EAX ECX EDX EBX ESP EBP ESI EDI. Returns how many registers are model infos, -1 when the table is not readable. */
+static int ios_gtaf_models( uint64_t win, const uint32_t r[8] )
+{
+    static const char *const names[8] = { "EAX", "ECX", "EDX", "EBX", "ESP", "EBP", "ESI", "EDI" };
+    uint32_t table = 0, count = 0, page[IOS_GTAF_CHUNK], at, i, n;
+    unsigned k, done = 0;
+    int found = 0;
+
+    if (!ios_av_args_read( win + IOS_GTAF_TABLE_OPERAND, &table, 4 ) || table < 0x10000 ||
+        !ios_av_args_read( win + IOS_GTAF_COUNT_OPERAND, &count, 4 ) || !count || count > IOS_GTAF_MAX_MODELS)
+    {
+        dprintf( STDERR_FILENO, "[gta-fault]   model table not readable (table=0x%08x count=%u)\n", table, count );
+        return -1;
+    }
+    dprintf( STDERR_FILENO, "[gta-fault]   model table 0x%08x, %u entries\n", table, count );
+    for (at = 0; at < count; at += IOS_GTAF_CHUNK)
+    {
+        n = count - at < IOS_GTAF_CHUNK ? count - at : IOS_GTAF_CHUNK;
+        if (!ios_av_args_read( win + table + at * 4, page, n * 4 )) continue;
+        for (i = 0; i < n; i++)
+        {
+            if (page[i] < 0x10000) continue;
+            for (k = 0; k < 8; k++)
+            {
+                uint8_t mi[0x18];
+                uint32_t key, col;
+                uint16_t txd, flags;
+
+                if (r[k] != page[i] || (done & (1u << k))) continue;
+                done |= 1u << k;
+                if (!ios_av_args_read( win + page[i], mi, sizeof(mi) )) continue;
+                memcpy( &key, mi + 0x04, 4 );
+                memcpy( &txd, mi + 0x0a, 2 );
+                memcpy( &flags, mi + 0x12, 2 );
+                memcpy( &col, mi + 0x14, 4 );
+                dprintf( STDERR_FILENO, "[gta-fault]   %s=0x%08x is model %u: key=0x%08x txd=%d flags=0x%04x col=0x%08x%s\n",
+                         names[k], page[i], at + i, key, (int16_t)txd, flags, col, col ? "" : " (NO COLLISION)" );
+                found++;
+            }
+        }
+    }
+    if (!found) dprintf( STDERR_FILENO, "[gta-fault]   no register is a model info\n" );
+    return found;
+}
+
+/* 1 when a report was written */
+static int ios_gtaf_report( uint64_t win, const struct ios_wn32_mod *mods, unsigned nmods, const uint32_t r[8],
+                            uint32_t eip, uint32_t addr )
+{
+    static volatile int reports;
+    static volatile uint32_t last_eip, last_addr;
+
+    if (!nmods || strcasecmp( mods[0].name, "gta_sa.exe" )) return 0;
+    if (eip == last_eip && addr == last_addr) return 0;     /* the same fault delivered again */
+    last_eip = eip; last_addr = addr;
+    if (__sync_add_and_fetch( &reports, 1 ) > 3) return 0;
+    dprintf( STDERR_FILENO, "[gta-fault] NULL access 0x%08x at EIP 0x%08x; EAX=0x%08x ECX=0x%08x EDX=0x%08x EBX=0x%08x "
+             "ESP=0x%08x EBP=0x%08x ESI=0x%08x EDI=0x%08x\n", addr, eip, r[0], r[1], r[2], r[3], r[4], r[5], r[6], r[7] );
+    ios_gtaf_models( win, r );
+    return 1;
+}
+
+#ifndef IOS_GTAF_HOST_TEST
+/* Mach exception thread. Same x32 register mapping as ios_wow_null_diag.h. */
+static __attribute__((noinline)) void ios_gta_fault_diag( const arm_thread_state64_t *st, uintptr_t thread_teb,
+                                                          int exception, uintptr_t fault_addr )
+{
+    extern uint64_t ios_native_rip_from_hostpc( uint64_t, uint64_t, const char ** );
+    uint64_t pc = __darwin_arm_thread_state64_get_pc( *st ), base = st->__x[19], teb32_host, bb = 0, eip = 0;
+    static const int reg[8] = { 4, 7, 5, 6, 8, 9, 10, 11 };
+    struct ios_wn32_mod mods[1];
+    uint32_t r[8], peb32 = 0;
+    const char *why = "";
+    int32_t woff = 0;
+    unsigned k;
+
+    if (exception != EXC_BAD_ACCESS || !thread_teb || !ios_av_args_pc_is_jit( pc )) return;
+    if ((base & 0xffffffffULL) || base < 0x100000000ULL || fault_addr < base || fault_addr - base >= 0x10000) return;
+    if (!ios_av_args_read( thread_teb + IOS_WN32_TEB_WOWOFF, &woff, 4 ) || woff <= 0) return;
+    teb32_host = thread_teb + (uint64_t)woff;
+    if (!ios_av_args_read( teb32_host + IOS_WN32_TEB_PEB, &peb32, 4 ) || peb32 < 0x10000) return;
+    if (!ios_wn32_modules( base, peb32, mods, 1 )) return;     /* the first module is the program */
+    for (k = 0; k < 8; k++) r[k] = (uint32_t)st->__x[reg[k]];
+    /* exact EIP from FEX's block table; 0 in the report when it cannot be resolved */
+    if (ios_av_args_read( st->__x[28], &bb, 8 ) && bb >= 0x10000) eip = ios_native_rip_from_hostpc( bb, pc, &why );
+    ios_gtaf_report( base, mods, 1, r, (uint32_t)eip, (uint32_t)(fault_addr - base) );
+}
+#endif
+
+#endif

@@ -2233,6 +2233,8 @@ done:
 /* ajan7-arkham: [wow-null32], a 32-bit guest's use of the NULL page: registers, stack and the thread's TLS cells with module+RVA
  * (see ios_wow_null_diag.h). Failure path only, capped. Uses the helpers of ios_av_args_diag.h. */
 #include "ios_wow_null_diag.h"
+/* PORT-ONLY SAMP-GTA-FAULT: [gta-fault], the model behind a NULL read of gta_sa.exe (see ios_gta_fault_diag.h). */
+#include "ios_gta_fault_diag.h"
 /* round 714 (agent M4 D7): [stack-narrow], a 64-bit program's access to the low 32 bits of its own stack (Gal*Gun: Double Peace's
  * ApexFramework_x64.dll); log only, failure path only, at most 4 lines (see ios_stack_narrow_diag.h). Uses ios_av_args_read. */
 #include "ios_stack_narrow_diag.h"
@@ -7737,6 +7739,7 @@ skip_reclaim_band: ;
                     /* ajan7-arkham: [wow-null32], the NULL page of a 32-bit guest (Wine Mono in BmLauncher.exe, Batman: Arkham City GOTY);
                      * see ios_wow_null_diag.h. */
                     ios_wow_null_diag( &state, thread_teb, req->exception, fault_addr );
+                    ios_gta_fault_diag( &state, thread_teb, req->exception, fault_addr );   /* PORT-ONLY SAMP-GTA-FAULT */
                     /* round 714 (agent M4 D7): [stack-narrow], see ios_stack_narrow_diag.h. */
                     ios_stack_narrow_diag( thread_teb, req->exception, (uint64_t)fault_addr );
                     /* [nw-tls]: TLS key / cell / Slot::Get object, NULL-class faults in a guest function of nw.dll; see ios_nw_tls_diag.h.
