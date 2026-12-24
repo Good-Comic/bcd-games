@@ -19,3 +19,9 @@ Verification: static import check only. Not built on macOS. Time and size saved:
 `build/wine-i386/build.sh`: 35 audio names taken off the skip list, for sound mods (roadmap R8).
 `.github/workflows/build-ipa.yml`: the DLL check also requires `d3dx9_25`, `wininet`, `wsock32`, `winmm`, `msacm32`,
 `version`, `xaudio2_7`, `x3daudio1_7`. The farm cache key hashes `build.sh`, so the farm rebuilds. Not built.
+
+## 17.19: PORT-ONLY (awaiting test)
+The library skip list is now `d3d12`, `d3d12core`, `gphoto2.ds`, `sane.ds`, `twain_32`. Programs stay skipped.
+Test (Linux, wine `72ce7c975eab`, mingw-w64 GCC, not the CI's llvm-mingw, without winegstreamer): the 29 modules added
+back by this row and `d3dx9_25.dll` compile; the import tables of the 29 name no DLL outside the farm.
+The 35 audio modules of 17.18 compile the same way. Not built on macOS.

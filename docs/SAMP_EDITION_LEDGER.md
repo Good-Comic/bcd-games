@@ -74,6 +74,7 @@ Statuses: TODO, COPIED (awaiting test), PORT-ONLY (awaiting test), TESTED, SAME,
 | 17.16 | [gta-fault]: a NULL access in gta_sa.exe logs the model ID and collision pointer behind each register (MAP: samp-crash-534134) | PORT-ONLY (awaiting test) |
 | 17.17 | SA-MP launch audit and roadmap (MAP: ../ROADMAP) | TODO |
 | 17.18 | 32-bit XAudio2/XACT set restored; build fails on a missing SA-MP DLL (MAP: strip-i386) | PORT-ONLY (awaiting test) |
+| 17.19 | All 32-bit libraries but Direct3D 12 and scanner/camera ones are built again (MAP: strip-i386). Compiled on Linux, not on macOS, not run | PORT-ONLY (awaiting test) |
 | 18 | Process lifetime monitoring | TODO |
 | 19 | Runtime optimizations | TODO |
 | 20 | Dedicated packaging | TODO |

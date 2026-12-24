@@ -14,9 +14,9 @@ No build and no device run was made in the audit.
 | R5 | launch | `samp.exe` resumes before `samp.dll` finishes; the hold never showed in a log (17.4) | open, unproven | needs device: `[samp-inject]` lines |
 | R6 | launch | real suspend on by default for 32-bit (17.10), untried with GTA SA; possible freeze | open | needs device; off switch `real-suspend = 0` |
 | R7 | in game | NULL read at `0x534134` (17.15) | open, main known blocker | needs device: `[gta-fault]` line |
-| R8 | mods | XAudio2, X3DAudio, XACT, XAPOFX were removed from the 32-bit set | restored | build |
-| R9 | mods | D3DX10/11, Direct2D, MSHTML, .NET loader still removed (MAP strip-i386) | open by choice; restore if a mod needs one | log with the missing import |
-| R10 | mods | ASI loaders as `dinput8.dll` or `d3d9.dll` in the game folder: which copy Wine loads is not verified | open | needs device |
+| R8 | mods | XAudio2, X3DAudio, XACT, XAPOFX were removed from the 32-bit set | restored; 35 modules compile on Linux | macOS build |
+| R9 | mods | D3DX10/11, Direct2D, MSHTML, .NET loader and other 32-bit libraries were removed | restored; 29 modules compile on Linux, no missing imports (17.19) | device |
+| R10 | mods | ASI loaders as `dinput8.dll` or `d3d9.dll` in the game folder | by source: the iOS `load_builtin` (`loader_ios.c`) keeps the PE file found, so the game-folder copy loads; no change needed; not run | needs device |
 | R11 | mods | `SetThreadContext` on a thread running 32-bit code is dropped; no hardware breakpoints (FEX) | open; no evidence SA-MP needs them | a mod that shows the need |
 | R12 | speed | multiblock off makes emulation slower | open, not measured | needs device |
 

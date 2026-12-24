@@ -70,9 +70,8 @@ SKIP_REASON=(
   "winedbg.exe=4.5 MiB debugger only the (unshown) crash dialog spawns; dbghelp.dll ships"
   "d3d11.dll|dxgi.dll|d3d10core.dll|winemetal.dll=DXMT-owned (installed below); Wine's are wined3d frontends with no backend here"
   "d3d9.dll=DXMT-owned: the shim and the emulated frontend are installed below"
-  # PORT-ONLY SAMP-MODS: the XAudio2, X3DAudio, XACT and XAPOFX sets are built again, for sound mods.
-  # PORT-ONLY STRIP-I386: not needed by GTA San Andreas or SA-MP (docs/samp-edition/ledger_maps/strip-i386.md)
-  "d2d1.dll|d3d12.dll|d3d12core.dll|d3dx10_33.dll|d3dx10_34.dll|d3dx10_35.dll|d3dx10_36.dll|d3dx10_37.dll|d3dx10_38.dll|d3dx10_39.dll|d3dx10_40.dll|d3dx10_41.dll|d3dx10_42.dll|d3dx10_43.dll|d3dx11_42.dll|d3dx11_43.dll|fusion.dll|gphoto2.ds|ieframe.dll|jscript.dll|msado15.dll|mscoree.dll|msdasql.dll|mshtml.dll|msxml4.dll|msxml6.dll|npmshtml.dll|odbc32.dll|oledb32.dll|sane.ds|sapi.dll|twain_32.dll|vbscript.dll|wsdapi.dll=SAMP edition: unused libraries"
+  # PORT-ONLY SAMP-MODS: every other 32-bit library is built, so a mod does not stop on a missing import.
+  "d3d12.dll|d3d12core.dll|gphoto2.ds|sane.ds|twain_32.dll=SAMP edition: Direct3D 12 and scanner/camera libraries"
   "arp.exe|aspnet_regiis.exe|attrib.exe|cabarc.exe|cacls.exe|certutil.exe|clock.exe|control.exe|cscript.exe|dism.exe|dplaysvr.exe|dpnsvr.exe|dpvsetup.exe|dxdiag.exe|eject.exe|expand.exe|extrac32.exe|fc.exe|find.exe|findstr.exe|fsutil.exe|hh.exe|hostname.exe|icacls.exe|icinfo.exe|iexplore.exe|ipconfig.exe|klist.exe|lodctr.exe|makecab.exe|mofcomp.exe|mshta.exe|msidb.exe|msinfo32.exe|net.exe|netsh.exe|netstat.exe|ngen.exe|notepad.exe|odbcad32.exe|oleview.exe|ping.exe|pnputil.exe|powershell.exe|presentationfontcache.exe|progman.exe|regasm.exe|regini.exe|regsvcs.exe|robocopy.exe|runas.exe|sc.exe|schtasks.exe|sdbinst.exe|secedit.exe|servicemodelreg.exe|setx.exe|shutdown.exe|sort.exe|spoolsv.exe|subst.exe|systeminfo.exe|taskmgr.exe|termsv.exe|timeout.exe|unlodctr.exe|view.exe|wevtutil.exe|where.exe|whoami.exe|winefile.exe|winemine.exe|winemsibuilder.exe|winepath.exe|winetest.exe|winhlp32.exe|winmgmt.exe|winver.exe|wmic.exe|wmplayer.exe|wordpad.exe|write.exe|wscript.exe|wuauserv.exe|wusa.exe|xcopy.exe=SAMP edition: unused programs"
 )
 SKIP=()
