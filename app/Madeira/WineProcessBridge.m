@@ -2291,6 +2291,10 @@ static void *wine_process_thread(void *arg) {
              * rebuild. Lines starting with # are comments. Logged, so a run's log
              * always says what it ran with. */
             {
+                /* PORT-ONLY SAMP-FEX: multiblock off by default. With it on, SA-MP's packed BASS.dll, which
+                 * rewrites its own code just before running it, jumps to a garbage address while loading.
+                 * Not overwritten if already set; env.FEX_MULTIBLOCK in bcd.cfg or the game's file wins. */
+                setenv("FEX_MULTIBLOCK", "0", 0);
                 /* ml1095: collected as KEY=VALUE lines; none without bcd.cfg. */
                 NSString *text = nil;
                 if (madeira_cfg_present()) {

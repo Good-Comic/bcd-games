@@ -1,6 +1,6 @@
 # MAP: BASS.dll crash while loading
 
-Status: TODO, cause not established. Branch `samp-edition`, base `e1ad34ba`.
+Status: PORT-ONLY (awaiting test). Branch `samp-edition`, base `e1ad34ba`.
 Input: user's device log and `sampcheck.txt`, 2026-12-23 16:38 (device not recorded). `bcd.cfg` has no `real-suspend` key.
 
 ## Evidence
@@ -21,3 +21,13 @@ Windows. FEX reports the NoExec as an execute fault at the target (`Source/Windo
 ## Next tests
 1. `bcd.cfg`: `env.FEX_SMCCHECKS = full`, `env.FEX_MULTIBLOCK = 0`.
 2. Disassemble the user's `BASS.dll` at RVA `0x54000`.
+
+## Run 2026-12-23 17:07 and fix
+With only `env.FEX_MULTIBLOCK = 0`, `BASS.dll` loads (`LoadLibrary returned 0x36c0000`). `SMCCHECKS` is not needed.
+
+| design basis | target | purpose |
+|---|---|---|
+| FEX option `Multiblock` (`FEXCore/Source/Interface/Config/Config.json.in`, default true) | `app/Madeira/WineProcessBridge.m`, before the `env.` exports | default `FEX_MULTIBLOCK=0` |
+
+Risk: all emulated code is translated one block at a time, which is slower. Performance is not measured.
+`env.FEX_MULTIBLOCK = 1` restores it. Not compiled for iOS, not run. Remaining: run without the `bcd.cfg` line.

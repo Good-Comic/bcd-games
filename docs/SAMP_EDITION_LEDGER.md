@@ -69,7 +69,8 @@ Statuses: TODO, COPIED (awaiting test), PORT-ONLY (awaiting test), TESTED, SAME,
 | 17.11 | "sampcheck.exe -c" stays suspended like gta_sa.exe; its forced start deadlocked the remote thread on the loader lock (MAP: samp-check-suspend) | TESTED |
 | 17.12 | GetThreadContext reads registers of a thread running 32-bit code (MAP: samp-wow-context) | TESTED |
 | 17.13 | VirtualProtect with OldProtect in a read-only page stores the value and succeeds; replaces the 17.3 refusal (MAP: samp-oldprot-store) | TESTED |
-| 17.14 | BASS.dll unpacker jumps to 0x3482a074 during load; LoadLibrary returns 0, game runs without SA-MP (MAP: samp-bass-noexec) | TODO |
+| 17.14 | BASS.dll unpacker jumps to 0x3482a074 during load; LoadLibrary returns 0, game runs without SA-MP (MAP: samp-bass-noexec) | PORT-ONLY (awaiting test) |
+| 17.15 | gta_sa.exe NULL read at 0x534134 after samp.dll loads (MAP: samp-crash-534134) | TODO |
 | 18 | Process lifetime monitoring | TODO |
 | 19 | Runtime optimizations | TODO |
 | 20 | Dedicated packaging | TODO |
