@@ -57,6 +57,7 @@ static void local_tests(void)
 
     step("protect, old value in another read-only page");
     ok = VirtualProtect(page(PAGE_READWRITE), 4096, PAGE_EXECUTE_READ, (DWORD *)(p + 128));
+    info("old value stored=%lx want=%lx", *(DWORD *)(p + 128), PAGE_READWRITE);
     res(ok ? "protect_oldptr_readonly returns TRUE" : "protect_oldptr_readonly returns FALSE", 1);
 
     step("self-modifying code");

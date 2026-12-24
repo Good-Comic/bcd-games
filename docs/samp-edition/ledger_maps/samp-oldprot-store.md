@@ -19,3 +19,6 @@ Differences and risks:
 
 Tests (Linux host, 2026-12-23): `tests/host/check-oldprot-store.py` passes (Mach calls modelled with `mprotect`).
 Not compiled for iOS, not run. Remaining: CI IPA build; SA-MP start with `BASS.dll` loading.
+
+Device check: `sampcheck.txt` must show `protect_oldptr_readonly returns TRUE` and `old value stored=4 want=4`
+(`tools/sampcheck/sampcheck.c` logs the stored value).
