@@ -16206,6 +16206,8 @@ static void bus_handler( int signal, siginfo_t *siginfo, void *sigcontext )
                 }
                 /* madeira-bcd (build 591): [wow-null32] for the BSD path too (Devil May Cry GKQD2V; log only, see ios_wow_null_diag.h) */
                 ios_wow_null_diag_bus( &((ucontext_t *)sigcontext)->uc_mcontext->__ss, (uintptr_t)NtCurrentTeb(), (uintptr_t)siginfo->si_addr );
+                /* PORT-ONLY SAMP-GTA-FAULT: the BSD path too; the Mach thread's call is not reached late in a session */
+                ios_gta_fault_diag( &((ucontext_t *)sigcontext)->uc_mcontext->__ss, (uintptr_t)NtCurrentTeb(), EXC_BAD_ACCESS, (uintptr_t)siginfo->si_addr );
                 /* madeira-bcd (round 624, agent E1 S17; Unreal Gold EQ6DMS, X3HYP5): the opt-in [x86-fault] report on this path too. The Mach
                  * thread's call reaches only the first 12 [rsp-trunc] events of a process, and the wall that matters came thousands of events
                  * later (EQ6DMS: about event 17,400). JIT code only; the guest rip is the one FEX keeps at [x28 + 0x18]; log only. */

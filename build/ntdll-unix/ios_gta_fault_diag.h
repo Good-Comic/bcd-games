@@ -73,10 +73,11 @@ static int ios_gtaf_report( uint64_t win, const struct ios_wn32_mod *mods, unsig
 {
     static volatile int reports;
     static volatile uint32_t last_eip, last_addr;
+    static volatile int seen;
 
     if (!nmods || strcasecmp( mods[0].name, "gta_sa.exe" )) return 0;
-    if (eip == last_eip && addr == last_addr) return 0;     /* the same fault delivered again */
-    last_eip = eip; last_addr = addr;
+    if (seen && eip == last_eip && addr == last_addr) return 0;     /* the same fault delivered again */
+    last_eip = eip; last_addr = addr; seen = 1;
     if (__sync_add_and_fetch( &reports, 1 ) > 3) return 0;
     dprintf( STDERR_FILENO, "[gta-fault] NULL access 0x%08x at EIP 0x%08x; EAX=0x%08x ECX=0x%08x EDX=0x%08x EBX=0x%08x "
              "ESP=0x%08x EBP=0x%08x ESI=0x%08x EDI=0x%08x\n", addr, eip, r[0], r[1], r[2], r[3], r[4], r[5], r[6], r[7] );

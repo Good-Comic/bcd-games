@@ -26,3 +26,10 @@ Tests (Linux): `check-gta-fault-diag.py`, `check-x86-fault-diag.py`, `check-int3
 Not compiled for iOS, not run.
 
 Next: device log with `[gta-fault]`. Model ID names the object (`.ide` files of the game, or `SAMP/SAMP.ide`).
+
+## 17.20 [gta-fault] on the BSD path: PORT-ONLY (awaiting test), base `3f525c29`
+Device log, build 0.1.1000: SA-MP and BASS.dll load, the game runs about 43 s, then `eip 534134`, the "SA:MP An exception
+occured" dialog and exit `0xc0000005`. No `[gta-fault]` line: the fault came through `bus_handler`, which called only
+`ios_wow_null_diag_bus`. The commit of that IPA is not in the log.
+`signal_arm64_ios.c` now calls `ios_gta_fault_diag` there too. Also fixed: a first fault with unresolved EIP (0) at
+address 0 was taken for a repeat. Test (Linux): `check-gta-fault-diag.py`. Not compiled for iOS. Crash still open.

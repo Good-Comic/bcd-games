@@ -11,6 +11,7 @@ root = Path(__file__).resolve().parents[2]
 header = root / 'build/ntdll-unix/ios_gta_fault_diag.h'
 signal_src = (root / 'build/ntdll-unix/signal_arm64_ios.c').read_text()
 assert signal_src.count('ios_gta_fault_diag( &state, thread_teb, req->exception, fault_addr );') == 1
+assert signal_src.count('ios_gta_fault_diag( &((ucontext_t *)sigcontext)->uc_mcontext->__ss') == 1   # BSD bus path
 
 harness = r'''
 #include <assert.h>
@@ -51,9 +52,9 @@ int main( void )
     w32( 0x600000 + 19000 * 4, 0x500000 ); w32( 0x500004, 0x12345678 );
     assert( ios_gtaf_models( w, r ) == 1 );
     assert( !ios_gtaf_report( w, &other, 1, r, 0x534134, 0 ) );
-    assert( ios_gtaf_report( w, &gta, 1, r, 0x534134, 0 ) );
-    assert( !ios_gtaf_report( w, &gta, 1, r, 0x534134, 0 ) );
-    assert( ios_gtaf_report( w, &gta, 1, r, 1, 0 ) && ios_gtaf_report( w, &gta, 1, r, 2, 0 ) );
+    assert( ios_gtaf_report( w, &gta, 1, r, 0, 0 ) );          /* EIP not resolved, address 0: still reported */
+    assert( !ios_gtaf_report( w, &gta, 1, r, 0, 0 ) );
+    assert( ios_gtaf_report( w, &gta, 1, r, 0x534134, 0 ) && ios_gtaf_report( w, &gta, 1, r, 2, 0 ) );
     assert( !ios_gtaf_report( w, &gta, 1, r, 3, 0 ) );
     { arm_thread_state64_t st = { { 0 }, 0 }; ios_gta_fault_diag( &st, 0, EXC_BAD_ACCESS, 0 ); }   /* glue compiles and returns */
     return 0;
