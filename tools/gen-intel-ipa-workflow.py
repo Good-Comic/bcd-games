@@ -85,9 +85,13 @@ TOOLS = """      # ninja and meson from PyPI, pinned (universal wheels).
           for t in clang clang++ lld ld.lld lld-link llvm-ar llvm-ranlib llvm-nm llvm-objcopy llvm-objdump llvm-readobj llvm-dlltool llvm-strip; do
             if [ -e "$M/$t" ]; then ln -sf "$M/$t" "$RUNNER_TEMP/hosttools/$t"; else echo "::warning::llvm-mingw has no $t"; fi
           done
-          for t in clang lld-link ld.lld llvm-dlltool llvm-objcopy; do
+          for t in clang lld-link ld.lld llvm-objcopy; do
             "$RUNNER_TEMP/hosttools/$t" --version > /dev/null || { echo "::error::$t does not run"; exit 1; }
           done
+          # llvm-dlltool has no --version (exit 1): make it write an import library instead.
+          printf 'LIBRARY a.dll\\nEXPORTS\\nf\\n' > "$RUNNER_TEMP/a.def"
+          "$RUNNER_TEMP/hosttools/llvm-dlltool" -m arm64 -d "$RUNNER_TEMP/a.def" -l "$RUNNER_TEMP/a.lib" \\
+            || { echo "::error::llvm-dlltool does not run"; exit 1; }
           echo "$RUNNER_TEMP/hosttools" >> "$GITHUB_PATH"
 
       - name: Restore bison

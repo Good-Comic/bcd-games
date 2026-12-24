@@ -21,3 +21,8 @@ LLVM 15.0.7, i386 farm, dxmt-ios. dxmt-ios matches only with the same Xcode vers
 
 Verification (Linux): generator `--check` passes; actionlint clean; `bash -n` on every run block.
 Not run on macOS. Cache hits not observed. llvm-mingw as the PE cross compiler for `wine/build-macos` is untested.
+
+## Run 1 on `3f525c29`: failed in "Intel tools (clang, lld, llvm)"
+The check ran `llvm-dlltool --version`, which exits 1 on a working tool. FEX and LLVM errors after it come from
+`always()` steps. The check now writes an import library. The step script passes on Linux with llvm-mingw 20260421
+(x86_64 Ubuntu build, not the macOS one).
