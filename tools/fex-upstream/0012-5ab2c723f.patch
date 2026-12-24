@@ -1,0 +1,30 @@
+From 5ab2c723ffee6d47b718e739a2ce88c259d2e8c0 Mon Sep 17 00:00:00 2001
+From: Simon Scherer <git69566@pinebound.com>
+Date: Thu, 27 Aug 2026 09:36:17 +0200
+Subject: [PATCH] OpcodeDispatcher: For PF2IWOp use VSQXTN instead of VUnZip to
+ saturate values falling outside the 16-bit range
+
+---
+ FEXCore/Source/Interface/Core/OpcodeDispatcher/Vector.cpp | 6 +++---
+ 1 file changed, 3 insertions(+), 3 deletions(-)
+
+diff --git a/FEXCore/Source/Interface/Core/OpcodeDispatcher/Vector.cpp b/FEXCore/Source/Interface/Core/OpcodeDispatcher/Vector.cpp
+index 0f15a367f..6a104b7ca 100644
+--- a/FEXCore/Source/Interface/Core/OpcodeDispatcher/Vector.cpp
++++ b/FEXCore/Source/Interface/Core/OpcodeDispatcher/Vector.cpp
+@@ -3583,9 +3583,9 @@ void OpDispatchBuilder::PF2IWOp(OpcodeArgs) {
+   // Float to int32_t
+   Src = _Vector_FToZS(Size, OpSize::i32Bit, Src);
+ 
+-  // We now need to transpose the lower 16-bits of each element together
+-  // Only needing to move the upper element down in this case
+-  Src = _VUnZip(Size, OpSize::i16Bit, Src, Src);
++  // Truncate the 32-bit integers to 16-bit
++  // Saturate values outside the 16-bit range to smallest and largest 16-bit values
++  Src = _VSQXTN(Size, OpSize::i32Bit, Src);
+ 
+   // Now we need to sign extend the 16bit value to 32-bit
+   Src = _VSXTL(Size, OpSize::i16Bit, Src);
+-- 
+2.43.0
+

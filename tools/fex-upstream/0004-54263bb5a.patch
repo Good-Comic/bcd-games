@@ -1,0 +1,29 @@
+From 54263bb5a7ca26d2527a57d0debdf4e3f8934446 Mon Sep 17 00:00:00 2001
+From: LC <mai.iam2048@gmail.com>
+Date: Fri, 10 Jul 2026 05:39:12 -0400
+Subject: [PATCH] ALUOps: Fix 32-bit MulH case
+
+These need to be 64-bit multiply and ubfx. Thankfully this case wasn't
+actually hit in practice.
+---
+ FEXCore/Source/Interface/Core/JIT/ALUOps.cpp | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/FEXCore/Source/Interface/Core/JIT/ALUOps.cpp b/FEXCore/Source/Interface/Core/JIT/ALUOps.cpp
+index e7d4eacfc..7946ccdd2 100644
+--- a/FEXCore/Source/Interface/Core/JIT/ALUOps.cpp
++++ b/FEXCore/Source/Interface/Core/JIT/ALUOps.cpp
+@@ -418,8 +418,8 @@ DEF_OP(MulH) {
+   if (OpSize == IR::OpSize::i32Bit) {
+     sxtw(TMP1, Src1.W());
+     sxtw(TMP2, Src2.W());
+-    mul(ARMEmitter::Size::i32Bit, Dst, TMP1, TMP2);
+-    ubfx(ARMEmitter::Size::i32Bit, Dst, Dst, 32, 32);
++    mul(ARMEmitter::Size::i64Bit, Dst, TMP1, TMP2);
++    ubfx(ARMEmitter::Size::i64Bit, Dst, Dst, 32, 32);
+   } else {
+     smulh(Dst.X(), Src1.X(), Src2.X());
+   }
+-- 
+2.43.0
+

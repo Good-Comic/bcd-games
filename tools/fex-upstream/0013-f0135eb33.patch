@@ -1,0 +1,34 @@
+From f0135eb332c7c7f11ca87eadcbc03e000ddc8575 Mon Sep 17 00:00:00 2001
+From: Simon Scherer <git69566@pinebound.com>
+Date: Thu, 27 Aug 2026 10:36:22 +0200
+Subject: [PATCH] JIT/VectorOps: Separate 64-bit VFAddP path for MMX-sized
+ operands
+
+---
+ FEXCore/Source/Interface/Core/JIT/VectorOps.cpp | 3 +++
+ 1 file changed, 3 insertions(+)
+
+diff --git a/FEXCore/Source/Interface/Core/JIT/VectorOps.cpp b/FEXCore/Source/Interface/Core/JIT/VectorOps.cpp
+index d9ad4294c..65a692354 100644
+--- a/FEXCore/Source/Interface/Core/JIT/VectorOps.cpp
++++ b/FEXCore/Source/Interface/Core/JIT/VectorOps.cpp
+@@ -1297,6 +1297,7 @@ DEF_OP(VFAddP) {
+   const auto Op = IROp->C<IR::IROp_VFAddP>();
+   const auto OpSize = IROp->Size;
+ 
++  const auto IsScalar = OpSize == IR::OpSize::i64Bit;
+   const auto Is256Bit = OpSize == IR::OpSize::i256Bit;
+   LOGMAN_THROW_A_FMT(!Is256Bit || HostSupportsSVE256, "Need SVE256 support in order to use {} with 256-bit operation", __func__);
+ 
+@@ -1327,6 +1328,8 @@ DEF_OP(VFAddP) {
+ 
+     // Merge upper half with lower half.
+     splice<ARMEmitter::OpType::Destructive>(ARMEmitter::SubRegSize::i64Bit, Dst.Z(), PRED_TMP_16B, Dst.Z(), VTMP2.Z());
++  } else if (IsScalar) {
++    faddp(SubRegSize, Dst.D(), VectorLower.D(), VectorUpper.D());
+   } else {
+     faddp(SubRegSize, Dst.Q(), VectorLower.Q(), VectorUpper.Q());
+   }
+-- 
+2.43.0
+

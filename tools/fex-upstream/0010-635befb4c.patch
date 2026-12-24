@@ -1,0 +1,35 @@
+From 635befb4c802432897a7a5bd28e6755f29c044a4 Mon Sep 17 00:00:00 2001
+From: Paris Oplopoios <21157395+OFFTKP@users.noreply.github.com>
+Date: Sat, 22 Aug 2026 15:47:50 +0300
+Subject: [PATCH] FEXCore: Fix CF calculation for BLSMSK and BLSR for 32-bit
+ operands
+
+---
+ FEXCore/Source/Interface/Core/OpcodeDispatcher.cpp | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/FEXCore/Source/Interface/Core/OpcodeDispatcher.cpp b/FEXCore/Source/Interface/Core/OpcodeDispatcher.cpp
+index 31f9eddc0..01d43168f 100644
+--- a/FEXCore/Source/Interface/Core/OpcodeDispatcher.cpp
++++ b/FEXCore/Source/Interface/Core/OpcodeDispatcher.cpp
+@@ -1774,7 +1774,7 @@ void OpDispatchBuilder::BLSMSKBMIOp(OpcodeArgs) {
+   InvalidatePF_AF();
+ 
+   // CF set according to the Src
+-  auto CFInv = To01(OpSize::i64Bit, Src);
++  auto CFInv = To01(Size, Src);
+ 
+   // The output of BLSMSK is always nonzero, so TST will clear Z (along with C
+   // and O) while setting S.
+@@ -1792,7 +1792,7 @@ void OpDispatchBuilder::BLSRBMIOp(OpcodeArgs) {
+ 
+   StoreResultGPR(Op, Result);
+ 
+-  auto CFInv = To01(OpSize::i64Bit, Src);
++  auto CFInv = To01(Size, Src);
+ 
+   SetNZ_ZeroCV(Size, Result);
+   SetCFInverted(CFInv);
+-- 
+2.43.0
+

@@ -1,0 +1,29 @@
+From 8ed4c52d58a5cfa05ccbfa0acf16f68a2ebb6ae4 Mon Sep 17 00:00:00 2001
+From: Simon Scherer <git69566@pinebound.com>
+Date: Fri, 4 Sep 2026 16:54:40 +0200
+Subject: [PATCH] OpcodeDispatcher: Don't skip the MMX state transition for
+ same-register writes in MOVVectorUnalignedOp
+
+---
+ FEXCore/Source/Interface/Core/OpcodeDispatcher/Vector.cpp | 5 ++++-
+ 1 file changed, 4 insertions(+), 1 deletion(-)
+
+diff --git a/FEXCore/Source/Interface/Core/OpcodeDispatcher/Vector.cpp b/FEXCore/Source/Interface/Core/OpcodeDispatcher/Vector.cpp
+index 49b458a05..22e4cb95e 100644
+--- a/FEXCore/Source/Interface/Core/OpcodeDispatcher/Vector.cpp
++++ b/FEXCore/Source/Interface/Core/OpcodeDispatcher/Vector.cpp
+@@ -34,7 +34,10 @@ void OpDispatchBuilder::MOVVectorAlignedOp(OpcodeArgs) {
+ }
+ 
+ void OpDispatchBuilder::MOVVectorUnalignedOp(OpcodeArgs) {
+-  if (Op->Dest.IsGPR() && Op->Src[0].IsGPR() && Op->Dest.Data.GPR.GPR == Op->Src[0].Data.GPR.GPR) {
++  const bool DestIsMMX =
++    Op->Dest.IsGPR() && Op->Dest.Data.GPR.GPR >= FEXCore::X86State::REG_MM_0 && Op->Dest.Data.GPR.GPR <= FEXCore::X86State::REG_MM_7;
++
++  if (!DestIsMMX && Op->Dest.IsGPR() && Op->Src[0].IsGPR() && Op->Dest.Data.GPR.GPR == Op->Src[0].Data.GPR.GPR) {
+     // Nop
+     return;
+   }
+-- 
+2.43.0
+

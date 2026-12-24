@@ -1,0 +1,28 @@
+From 613e9ef701799b29086b00da8b1c3478fbc04cac Mon Sep 17 00:00:00 2001
+From: LC <mai.iam2048@gmail.com>
+Date: Sat, 11 Jul 2026 10:09:41 -0400
+Subject: [PATCH] MiscOps: Fix round mode clearing for RP/RM modes in
+ PushRoundingMode
+
+Previously this had the potential to not clear rounding bits properly
+depending on incoming FPCR state.
+---
+ FEXCore/Source/Interface/Core/JIT/MiscOps.cpp | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/FEXCore/Source/Interface/Core/JIT/MiscOps.cpp b/FEXCore/Source/Interface/Core/JIT/MiscOps.cpp
+index aeae4d507..6c2b3499a 100644
+--- a/FEXCore/Source/Interface/Core/JIT/MiscOps.cpp
++++ b/FEXCore/Source/Interface/Core/JIT/MiscOps.cpp
+@@ -168,7 +168,7 @@ DEF_OP(PushRoundingMode) {
+   } else {
+     LOGMAN_THROW_A_FMT(Op->RoundMode == 1 || Op->RoundMode == 2, "expect a valid round mode");
+ 
+-    and_(ARMEmitter::Size::i64Bit, TMP1, Dest, ~(Op->RoundMode << 22));
++    and_(ARMEmitter::Size::i64Bit, TMP1, Dest, ~(3 << 22));
+     orr(ARMEmitter::Size::i64Bit, TMP1, TMP1, (Op->RoundMode == 2 ? 1 : 2) << 22);
+   }
+ 
+-- 
+2.43.0
+

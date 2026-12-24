@@ -1,0 +1,27 @@
+From d1b2333195ddfa3449044418fba393a8938526bd Mon Sep 17 00:00:00 2001
+From: Simon Scherer <git69566@pinebound.com>
+Date: Tue, 1 Sep 2026 15:20:30 +0200
+Subject: [PATCH] OpcodeDispatcher: Clear C1 to 0 for X87ModifySTP (fdecstp and
+ fincstp)
+
+---
+ FEXCore/Source/Interface/Core/OpcodeDispatcher/X87.cpp | 3 +++
+ 1 file changed, 3 insertions(+)
+
+diff --git a/FEXCore/Source/Interface/Core/OpcodeDispatcher/X87.cpp b/FEXCore/Source/Interface/Core/OpcodeDispatcher/X87.cpp
+index 6d57f58e9..b0d0dfc14 100644
+--- a/FEXCore/Source/Interface/Core/OpcodeDispatcher/X87.cpp
++++ b/FEXCore/Source/Interface/Core/OpcodeDispatcher/X87.cpp
+@@ -727,6 +727,9 @@ void OpDispatchBuilder::X87ModifySTP(OpcodeArgs, bool Inc) {
+   } else {
+     _DecStackTop();
+   }
++
++  // C1 set to 0
++  SetRFLAG<FEXCore::X86State::X87FLAG_C1_LOC>(Constant(0));
+ }
+ 
+ // Operations dealing with loading and storing environment pieces
+-- 
+2.43.0
+
