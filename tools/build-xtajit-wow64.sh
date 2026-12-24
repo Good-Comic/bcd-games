@@ -74,8 +74,14 @@ python3 "$R/tools/patch-fex-ios-dep-promote-stale.py" "$R/FEX" || echo "::warnin
 python3 "$R/tools/patch-fex-ios-repne-bit-ops.py" "$R/FEX" || echo "::warning::the REP/REPNE bit-op decode entries were not applied (FEX anchor changed); xtajit.dll is built without them"
 # PORT-ONLY SAMP-SMC-GUESTPROT: last, its anchors follow the overlays above. Required: ntdll's side ships with it.
 python3 "$R/tools/patch-fex-ios-smc-guestprot.py" "$R/FEX" || { echo "::error::smc-guestprot was not applied; the committed xtajit.dll would ship"; exit 1; }
-restore() { git -C "$R/FEX" checkout -- "$CPUIDF" Source/Windows/Common/Priv.h Source/Windows/WOW64/Module.cpp "$OPDISPF" FEXCore/Source/Interface/Core/Core.cpp FEXCore/Source/Interface/Core/JIT/MiscOps.cpp FEXCore/Source/Interface/Core/JIT/AtomicOps.cpp FEXCore/include/FEXCore/Utils/ThreadPoolAllocator.h FEXCore/Source/Interface/IR/IntrusiveIRList.h FEXCore/Source/Interface/IR/IREmitter.h FEXCore/Source/Interface/Core/OpcodeDispatcher.h FEXCore/Source/Interface/Core/OpcodeDispatcher.cpp FEXCore/Source/Interface/Core/Frontend.h FEXCore/Source/Interface/Core/Frontend.cpp FEXCore/Source/Interface/Core/JIT/JIT.cpp Source/Windows/Common/InvalidationTracker.cpp Source/Windows/Common/InvalidationTracker.h FEXCore/Source/Interface/Core/X86Tables/SecondaryTables.cpp; }
+restore() { git -C "$R/FEX" checkout -- "$CPUIDF" Source/Windows/Common/Priv.h Source/Windows/WOW64/Module.cpp "$OPDISPF" FEXCore/Source/Interface/Core/Core.cpp FEXCore/Source/Interface/Core/JIT/MiscOps.cpp FEXCore/Source/Interface/Core/JIT/AtomicOps.cpp FEXCore/include/FEXCore/Utils/ThreadPoolAllocator.h FEXCore/Source/Interface/IR/IntrusiveIRList.h FEXCore/Source/Interface/IR/IREmitter.h FEXCore/Source/Interface/Core/OpcodeDispatcher.h FEXCore/Source/Interface/Core/OpcodeDispatcher.cpp FEXCore/Source/Interface/Core/Frontend.h FEXCore/Source/Interface/Core/Frontend.cpp FEXCore/Source/Interface/Core/JIT/JIT.cpp Source/Windows/Common/InvalidationTracker.cpp Source/Windows/Common/InvalidationTracker.h FEXCore/Source/Interface/Core/X86Tables/SecondaryTables.cpp $(sed -n 's|^+++ b/||p' "$R"/tools/fex-upstream/*.patch | sort -u); }
 trap restore EXIT
+# PORT-ONLY SAMP-FEX-UPSTREAM: upstream x86 fixes, after the overlays. Required: all of them or none ship.
+while read -r p; do
+    [ -n "$p" ] || continue
+    git -C "$R/FEX" apply "$R/tools/fex-upstream/$p" \
+        || { echo "::error::upstream FEX patch $p was not applied"; exit 1; }
+done < "$R/tools/fex-upstream/series"
 
 # PORT-ONLY SAMP-XTAJIT: always configure from empty. A restored build directory carries another run's paths and toolchain.
 rm -rf "$B"

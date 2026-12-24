@@ -1,3 +1,15 @@
+## 2026-12-24 (later): upstream patches wired in, xtajit.dll rebuilt
+
+- Branch `samp-edition`, base `3ae0eb63`. NOT PUSHED (no GitHub credentials in the session).
+- Delivered as downloads: `samp-edition.bundle`, `samp-edition-checkpoint.patch`, `xtajit.dll`.
+- Recover: `git am --3way samp-edition-checkpoint.patch`, or `git pull <path>/samp-edition.bundle HEAD`.
+- Changed: `tools/build-xtajit-wow64.sh`, `tools/check-xtajit-shipped.py`, `app/Madeira/aarch64-windows/xtajit.dll`,
+  `tools/xtajit-shipped.sha256`, `docs/samp-edition/RUNTIME_MAP.md`, ledger row.
+- Build: same overlays, patches and CMake flags as the script, llvm-mingw 20260421 (Linux x86_64), `ninja wow64fex`.
+- Verified: ARM64 PE, same 24 exports and same imports as the previous module, freshness check passes.
+- Not done: FEX unit tests, `tests/fex-x86/` rewrite, macOS CI IPA build, device test.
+- Next: push; run the CI IPA build (it rebuilds xtajit.dll); test GTA SA single player, then SA-MP; run the FEX 32-bit ASM tests.
+
 
 ## 2026-12-24: FEX upstream x86 fixes (patches saved, not wired in)
 

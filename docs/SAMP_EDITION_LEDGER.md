@@ -93,3 +93,4 @@ Statuses: TODO, COPIED (awaiting test), PORT-ONLY (awaiting test), TESTED, SAME,
 | 20 | Dedicated packaging | TODO |
 | 21 | Performance measurements | TODO |
 | 22 | Final SA-MP compatibility verification. User report: GTA SA (Steam) and SA-MP run (MAP: runtime-user-report) | TODO |
+| 10.5 | 19 upstream FEX x86 patches applied after the iOS overlays; xtajit.dll rebuilt on Linux (samp-edition/RUNTIME_MAP.md) | PORT-ONLY (awaiting test) |

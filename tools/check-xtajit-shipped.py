@@ -3,7 +3,7 @@
 # PORT-ONLY SAMP-XTAJIT: fail when the 32-bit CPU backend about to be packaged lacks this tree's FEX changes.
 """Usage: check-xtajit-shipped.py [--stamp]
 
-The stamp ties the shipped module to its sources: FEX revision, build script and the overlays it names.
+The stamp ties the shipped module to its sources: FEX revision, build script, the overlays it names and tools/fex-upstream.
 --stamp records it (the build script does this after a successful build).
 """
 
@@ -28,7 +28,8 @@ def digest():
     h = hashlib.sha256()
     h.update(subprocess.check_output(['git', '-C', str(ROOT), 'rev-parse', 'HEAD:FEX']))
     names = sorted(set(re.findall(r'patch-fex-ios-[\w-]+\.py', BUILD.read_text())))
-    for path in [BUILD, *(ROOT / 'tools' / n for n in names), DLL]:
+    upstream = sorted((ROOT / 'tools/fex-upstream').glob('*'))
+    for path in [BUILD, *(ROOT / 'tools' / n for n in names), *upstream, DLL]:
         h.update(path.read_bytes())
     return h.hexdigest()
 
