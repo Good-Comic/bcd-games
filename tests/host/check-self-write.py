@@ -51,7 +51,7 @@ def cut(text, start, end="\n}\n"):
 
 # ---------------------------------------------------------------- 1. the cut code, run
 alias_a, alias_b = "#define IOS_JIT_MAX_ANON_ALIASES", "static volatile int ios_jit_anon_alias_count = 0;\n"
-vprot = re.findall(r"^#define VPROT_(?:READ|WRITE|EXEC|WRITECOPY|GUARD|COMMITTED|WRITEWATCH) +0x[0-9a-fA-F]+$", src, re.M)
+vprot = re.findall(r"^#define VPROT_(?:READ|WRITE|EXEC|WRITECOPY|GUARD|COMMITTED|WRITEWATCH|SMCTRAP) +0x[0-9a-fA-F]+$", src, re.M)
 CUT = "\n".join(vprot + [
     *[re.search(r"^#define " + name + r" +0x[0-9a-fA-F]+.*$", src, re.M).group(0)
       for name in ("VPROT_SYSTEM", "VPROT_PLACEHOLDER", "VPROT_FREE_PLACEHOLDER", "IOS_VIEW_QUARANTINED")],
@@ -80,7 +80,7 @@ CUT = "\n".join(vprot + [
     cut(src, "static int ios_self_write_in_reach( const char *addr, SIZE_T size )"),
     cut(src, "NTSTATUS WINAPI NtWriteVirtualMemory( HANDLE process, void *addr, const void *buffer,"),
 ])
-check("the functions, the protect record, the zone table and the seven VPROT bits are found", len(vprot) == 7)
+check("the functions, the protect record, the zone table and the eight VPROT bits are found", len(vprot) == 8)
 
 # The fakes: G is 64 pages of 4 KB in 16 host pages of 16 KB, Wine's protection in vp[]; host page 8 (pages 32-35) is a file
 # mapped read-only there and read/write at alias_rw, registered as aliased into the pool. A 32-bit program's window is pages 0-47;
@@ -115,7 +115,7 @@ enum { FALSE, TRUE, PAGE_READONLY = 2, PAGE_READWRITE = 4, PAGE_WRITECOPY = 8, P
 #define NtCurrentProcess() ((HANDLE)~(ULONG_PTR)0)
 #define NtCurrentTeb() (&teb)
 #define IOS_WOW_WINDOW_SIZE ((ULONG_PTR)16 * PG)
-static const UINT_PTR page_mask = PG - 1, host_page_size = HPG, host_page_mask = HPG - 1;
+static const UINT_PTR page_size = PG, page_mask = PG - 1, host_page_size = HPG, host_page_mask = HPG - 1;
 static char *G; static BYTE vp[NPAGES];
 static pthread_mutex_t virtual_mutex, ios_pool_lock = PTHREAD_MUTEX_INITIALIZER;
 static __thread int depth;

@@ -9003,6 +9003,13 @@ struct file_view
 #define VPROT_GUARD      0x10
 #define VPROT_COMMITTED  0x20
 #define VPROT_WRITEWATCH 0x40
+/* PORT-ONLY SAMP-SMC-GUESTPROT: the emulator's code-change write trap, kept apart from the protection the program asked for.
+ * get_unix_prot() takes host write away (and so does any 16 KB host page that holds one trapped 4 KB page); VirtualQuery and
+ * OldProtect never show it; a later VirtualProtect replaces the page's byte and so drops it. */
+#define VPROT_SMCTRAP    0x80
+/* private NtProtectVirtualMemory requests of the WoW64 emulator; FEX side: tools/patch-fex-ios-smc-guestprot.py */
+#define MADEIRA_PAGE_SMC_TRAP   0x00100000
+#define MADEIRA_PAGE_SMC_UNTRAP 0x00200000
 /* per-mapping protection flags */
 #define VPROT_ARM64EC          0x0100  /* view may contain ARM64EC code */
 #define VPROT_SYSTEM           0x0200  /* system view (underlying mmap not under our control) */
@@ -15085,7 +15092,7 @@ static int get_unix_prot( BYTE vprot )
         if (vprot & VPROT_WRITE) prot |= PROT_WRITE | PROT_READ;
         if (vprot & VPROT_WRITECOPY) prot |= PROT_WRITE | PROT_READ;
         if (vprot & VPROT_EXEC) prot |= PROT_EXEC | PROT_READ;
-        if (vprot & VPROT_WRITEWATCH) prot &= ~PROT_WRITE;
+        if (vprot & (VPROT_WRITEWATCH | VPROT_SMCTRAP)) prot &= ~PROT_WRITE;
     }
     if (!prot) prot = PROT_NONE;
     return prot;
@@ -33535,6 +33542,8 @@ int ios_page_expected_prot( const void *addr )
 {
     BYTE vprot = get_page_vprot( addr );
     if (!(vprot & VPROT_COMMITTED)) return -1;
+    /* SAMP-SMC-GUESTPROT: the trap of any page in this host page is meant to be there */
+    if (get_host_page_vprot( addr ) & VPROT_SMCTRAP) return get_unix_prot( vprot ) & ~PROT_WRITE;
     return get_unix_prot( vprot );
 }
 
@@ -34096,17 +34105,31 @@ static NTSTATUS check_write_access( void *base, size_t size, BOOL *has_write_wat
 {
     size_t i;
     char *addr = ROUND_ADDR( base, host_page_mask );
+    const char *first = ROUND_ADDR( base, page_mask ), *last = (const char *)base + size, *page;
 
     size = ROUND_SIZE( base, size, host_page_mask );
     for (i = 0; i < size; i += host_page_size)
     {
         BYTE vprot = get_host_page_vprot( addr + i );
         if (vprot & VPROT_WRITEWATCH) *has_write_watch = TRUE;
-        if (!(get_unix_prot( vprot & ~VPROT_WRITEWATCH ) & PROT_WRITE))
+        if (vprot & VPROT_SMCTRAP)
+        {
+            /* SAMP-SMC-GUESTPROT: judge the 4 KB pages this write touches, not their host page */
+            for (page = addr + i; page < addr + i + host_page_size; page += page_size)
+            {
+                BYTE own;
+                if (page < first || page >= last) continue;
+                own = get_page_vprot( page );
+                if ((own & VPROT_SMCTRAP) || !(get_unix_prot( own & ~VPROT_WRITEWATCH ) & PROT_WRITE))
+                    return STATUS_INVALID_USER_BUFFER;
+            }
+            *has_write_watch = TRUE;   /* the caller's update_write_watches() puts the protection back */
+        }
+        else if (!(get_unix_prot( vprot & ~VPROT_WRITEWATCH ) & PROT_WRITE))
             return STATUS_INVALID_USER_BUFFER;
     }
     if (*has_write_watch)
-        mprotect_range( addr, size, 0, VPROT_WRITEWATCH );  /* temporarily enable write access */
+        mprotect_range( addr, size, 0, VPROT_WRITEWATCH | VPROT_SMCTRAP );  /* temporarily enable write access */
     return STATUS_SUCCESS;
 }
 
@@ -34468,7 +34491,7 @@ static SIZE_T ios_self_write( char *dst, const char *src, SIZE_T size, unsigned 
                                     (mach_vm_address_t)(ULONG_PTR)stage, &got ) || got != len) break;
         server_enter_uninterrupted_section( &virtual_mutex, &sigset );
         vprot = get_page_vprot( at );
-        writable = (get_unix_prot( vprot & ~VPROT_WRITEWATCH ) & PROT_WRITE) != 0;
+        writable = (get_unix_prot( vprot & ~(VPROT_WRITEWATCH | VPROT_SMCTRAP) ) & PROT_WRITE) != 0;
         if ((!private_view || ios_self_write_private_view( at, len )) &&
             (writable || ((vprot & 0x7f) == (VPROT_COMMITTED | VPROT_READ | VPROT_EXEC) &&
                           (ULONG_PTR)at >= grant_begin && (ULONG_PTR)at + len <= grant_end)))
@@ -34485,6 +34508,12 @@ static SIZE_T ios_self_write( char *dst, const char *src, SIZE_T size, unsigned 
                 if ((ok = ios_jit_anon_alias_find_cover( at, len, &rw, NULL ))) memcpy( rw, stage, len );
                 pthread_mutex_unlock( &ios_pool_lock );
                 if (ok) *paths |= 2;
+            }
+            if (!ok && writable && (vprot & VPROT_SMCTRAP) && !mprotect_range( at, len, 0, VPROT_SMCTRAP ))
+            {
+                ok = !mach_vm_write( mach_task_self(), (mach_vm_address_t)(ULONG_PTR)at, (vm_offset_t)stage, len );
+                mprotect_range( at, len, 0, 0 );
+                if (ok) *paths |= 4;
             }
             if (!ok && !writable && !mprotect_range( at, len, VPROT_WRITE, VPROT_EXEC ))
             {
@@ -42628,6 +42657,45 @@ static int ios_store_old_prot( ULONG *ptr, ULONG value )
 }
 #endif
 
+/* SAMP-SMC-GUESTPROT: set or clear the trap on the committed pages of the range; virtual_mutex held. The protection the
+ * program asked for is left as it is. *had reports whether any of the pages was trapped before. */
+static NTSTATUS ios_smc_trap( char *base, SIZE_T size, BOOL arm, ULONG *had )
+{
+    char *page;
+    BOOL any = FALSE;
+
+    *had = 0;
+    for (page = base; page < base + size; page += page_size)
+    {
+        BYTE vprot = get_page_vprot( page );
+        if (!(vprot & VPROT_COMMITTED)) continue;
+        if (vprot & VPROT_SMCTRAP) *had = MADEIRA_PAGE_SMC_TRAP;
+        set_page_vprot_bits( page, page_size, arm ? VPROT_SMCTRAP : 0, arm ? 0 : VPROT_SMCTRAP );
+        any = TRUE;
+    }
+    if (any && mprotect_range( base, size, 0, 0 )) return STATUS_ACCESS_DENIED;
+    return STATUS_SUCCESS;
+}
+
+/* the private trap requests of NtProtectVirtualMemory, current process */
+static NTSTATUS ios_smc_trap_request( PVOID *addr_ptr, SIZE_T *size_ptr, char *base, SIZE_T size, ULONG request, ULONG *old_prot )
+{
+    sigset_t sigset;
+    NTSTATUS status;
+    ULONG had;
+
+    server_enter_uninterrupted_section( &virtual_mutex, &sigset );
+    status = ios_smc_trap( base, size, request == MADEIRA_PAGE_SMC_TRAP, &had );
+    server_leave_uninterrupted_section( &virtual_mutex, &sigset );
+    if (!status)
+    {
+        *addr_ptr = base;
+        *size_ptr = size;
+        *old_prot = had;
+    }
+    return status;
+}
+
 #ifdef WINE_IOS
 /* ajan18-bnet-cef (build 597): env.MADEIRA_PROTECT_WRITECOPY_AS_RW = 1 (Battle.net's launcher entry only): a 32-bit program that write-protects
  * an image data page it has written (V8's flag freeze, Battle.net's Chromium renderers) is told the old protection was PAGE_READWRITE, as on
@@ -42770,6 +42838,11 @@ NTSTATUS WINAPI NtProtectVirtualMemory( HANDLE process, PVOID *addr_ptr, SIZE_T 
     ios_x64_iat_bind_live_data( base, size );
 #endif
 
+#ifdef WINE_IOS
+    if (new_prot == MADEIRA_PAGE_SMC_TRAP || new_prot == MADEIRA_PAGE_SMC_UNTRAP)
+        return ios_smc_trap_request( addr_ptr, size_ptr, base, size, new_prot, old_prot );
+#endif
+
     server_enter_uninterrupted_section( &virtual_mutex, &sigset );
 
 #ifdef WINE_IOS
@@ -42779,7 +42852,8 @@ NTSTATUS WINAPI NtProtectVirtualMemory( HANDLE process, PVOID *addr_ptr, SIZE_T 
      * below go to a local, and ios_store_old_prot() writes it out before the call returns. */
     view = find_view( old_prot, sizeof(*old_prot) );
     /* the whole host page: one writable guest page keeps all of it writable, and that store succeeds */
-    if (view && !(get_host_page_vprot( old_prot ) & (VPROT_WRITE | VPROT_WRITECOPY)))
+    if (view && (!(get_host_page_vprot( old_prot ) & (VPROT_WRITE | VPROT_WRITECOPY)) ||
+                 (get_host_page_vprot( old_prot ) & VPROT_SMCTRAP)))
     {
         ios_user_old_prot = old_prot;
         old_prot = &ios_old_prot_local;
@@ -43799,7 +43873,7 @@ static unsigned int fill_basic_memory_info( const void *addr, MEMORY_BASIC_INFOR
         BYTE vprot;
 
         info->AllocationBase = alloc_base;
-        info->RegionSize = get_committed_size( view, base, ~(size_t)0, &vprot, ~VPROT_WRITEWATCH );
+        info->RegionSize = get_committed_size( view, base, ~(size_t)0, &vprot, ~(VPROT_WRITEWATCH | VPROT_SMCTRAP) );
         info->State = (vprot & VPROT_COMMITTED) ? MEM_COMMIT : MEM_RESERVE;
         info->Protect = (vprot & VPROT_COMMITTED) ? get_win32_prot( vprot, view->protect ) : 0;
         info->AllocationProtect = get_win32_prot( view->protect, view->protect );
@@ -44165,7 +44239,7 @@ static NTSTATUS get_working_set_ex( HANDLE process, LPCVOID addr,
         while (start != (char *)view->base + view->size && r != ref + count
                && r->addr < (char *)view->base + view->size)
         {
-            start += get_committed_size( view, start, end - start, &vprot, ~VPROT_WRITEWATCH );
+            start += get_committed_size( view, start, end - start, &vprot, ~(VPROT_WRITEWATCH | VPROT_SMCTRAP) );
             i = 0;
             while (r + i != ref + count && r[i].addr < start) ++i;
             if (vprot & VPROT_COMMITTED) fill_working_set_info( &data, view, vprot, r, i, info );

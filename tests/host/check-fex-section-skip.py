@@ -190,6 +190,8 @@ with tempfile.TemporaryDirectory(prefix="madeira-fex-section-skip-") as tmp:
             t2 = extract(t / "tree-wow-dep")
             subprocess.run([sys.executable, str(root / "tools/patch-fex-ios-dep-promote-stale.py"), str(t2)], capture_output=True, text=True)
             q = subprocess.run([sys.executable, str(patch_path), str(t2)], capture_output=True, text=True)
+            # SAMP-SMC-GUESTPROT edits the same file later in the build; the compared tree needs it too
+            subprocess.run([sys.executable, str(root / "tools/patch-fex-ios-smc-guestprot.py"), str(t2)], capture_output=True, text=True)
             check("WOW64: the skip also applies on a file the DEP-promotion fix patched first, and the two give the same file",
                   q.returncode == 0 and (t2 / FILE).read_text() == final, q.stderr)
 

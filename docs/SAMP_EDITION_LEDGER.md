@@ -45,6 +45,8 @@ Statuses: TODO, COPIED (awaiting test), PORT-ONLY (awaiting test), TESTED, SAME,
 | 10 | FEX configuration | TODO |
 | 10.1 | Hot self-modifying-code pages on by default (`MADEIRA_SMC_HOT_PAGE=64`) for code-patching mods (MAP: samp-smc-hot) | PORT-ONLY (awaiting test) |
 | 10.2 | Call-return stack reset limited to one per thread per 50 ms (`MADEIRA_CALLRET_RESET_RATE=50`) (MAP: samp-smc-hot) | PORT-ONLY (awaiting test) |
+| 10.3 | WoW64 write trap kept apart from guest protection; write faults checked against it (MAP: samp-smc-guestprot) | PORT-ONLY (awaiting test) |
+| 10.4 | 4 KB guest pages in 16 KB host pages: trap no longer lost beside writable memory (MAP: samp-smc-guestprot) | PORT-ONLY (awaiting test) |
 | 11 | DXMT and graphics configuration | TODO |
 | 11.1 | Stop building and bundling OpenGL and Vulkan libraries (MAP: strip-gl-vulkan) | PORT-ONLY (awaiting test) |
 | 11.2 | Stop building and bundling the DirectX Shader Compiler, dxcompiler-optin.dll (MAP: strip-dxcompiler) | PORT-ONLY (awaiting test) |
