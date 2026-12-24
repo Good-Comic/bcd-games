@@ -10,6 +10,10 @@
  * from the operands at 0x40CD67 and 0x40CD58, so a table moved by SA-MP or a limit adjuster is followed.
  * SOURCE:plugin_sa/game_sa/CBaseModelInfo.h: after the vtable, key +0x04, TXD index +0x0A, flags +0x12, colModel +0x14.
  *
+ * SOURCE:plugin_sa/game_sa/CColStore.cpp:13 (plugin-sdk 15f15b6): the col pool pointer at 0x965560.
+ * SOURCE:plugin_sa/game_sa/CColStore.h (ColDef offsets, 0x2C bytes) and CPool.h (objects, byte map, size).
+ * A model without collision also lists the col files whose model range holds it, and whether each is loaded.
+ *
  * Log only, always on, gta_sa.exe only, three reports a session, every read fault-safe.
  * Needs ios_av_args_read and struct ios_wn32_mod. */
 #ifndef IOS_GTA_FAULT_DIAG_H
@@ -21,6 +25,45 @@
 #define IOS_GTAF_COUNT_OPERAND 0x40cd58u
 #define IOS_GTAF_MAX_MODELS    0x10000u
 #define IOS_GTAF_CHUNK         512u
+#define IOS_GTAF_COL_POOL      0x965560u
+#define IOS_GTAF_COLDEF_SIZE   0x2cu
+#define IOS_GTAF_MAX_COLS      1024u
+
+/* Which col files should have given model `id` its collision. */
+static void ios_gtaf_colslots( uint64_t win, uint32_t id )
+{
+    uint32_t pool = 0, head[3], i, active = 0, used = 0, matches = 0;
+
+    if (!ios_av_args_read( win + IOS_GTAF_COL_POOL, &pool, 4 ) || pool < 0x10000 ||
+        !ios_av_args_read( win + pool, head, sizeof(head) ) || !head[2] || head[2] > IOS_GTAF_MAX_COLS)
+    {
+        dprintf( STDERR_FILENO, "[gta-fault]   col pool not readable (pool=0x%08x)\n", pool );
+        return;
+    }
+    for (i = 0; i < head[2]; i++)
+    {
+        uint8_t flag, def[IOS_GTAF_COLDEF_SIZE];
+        int16_t first, last;
+        uint16_t refs;
+        float area[4];
+
+        if (!ios_av_args_read( win + head[1] + i, &flag, 1 ) || (flag & 0x80)) continue;
+        if (!ios_av_args_read( win + head[0] + i * IOS_GTAF_COLDEF_SIZE, def, sizeof(def) )) continue;
+        used++;
+        if (def[0x28]) active++;
+        memcpy( &first, def + 0x22, 2 );
+        memcpy( &last, def + 0x24, 2 );
+        if (first < 0 || id < (uint32_t)first || last < 0 || id > (uint32_t)last) continue;
+        if (++matches > 8) continue;
+        memcpy( &refs, def + 0x26, 2 );
+        memcpy( area, def, sizeof(area) );
+        dprintf( STDERR_FILENO, "[gta-fault]   col slot %u '%.18s' models %d-%d active=%u required=%u refs=%u "
+                 "area=%.1f,%.1f,%.1f,%.1f\n", i, (const char *)def + 0x10, first, last, def[0x28], def[0x29],
+                 refs, area[0], area[1], area[2], area[3] );
+    }
+    dprintf( STDERR_FILENO, "[gta-fault]   model %u: %u col slots cover it (%u used, %u loaded)\n",
+             id, matches, used, active );
+}
 
 /* r: EAX ECX EDX EBX ESP EBP ESI EDI. Returns how many registers are model infos, -1 when the table is not readable. */
 static int ios_gtaf_models( uint64_t win, const uint32_t r[8] )
@@ -59,6 +102,7 @@ static int ios_gtaf_models( uint64_t win, const uint32_t r[8] )
                 memcpy( &col, mi + 0x14, 4 );
                 dprintf( STDERR_FILENO, "[gta-fault]   %s=0x%08x is model %u: key=0x%08x txd=%d flags=0x%04x col=0x%08x%s\n",
                          names[k], page[i], at + i, key, (int16_t)txd, flags, col, col ? "" : " (NO COLLISION)" );
+                if (!col) ios_gtaf_colslots( win, at + i );
                 found++;
             }
         }

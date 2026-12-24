@@ -13,7 +13,7 @@ No build and no device run was made in the audit.
 | R4 | launch | `BASS.dll` crash while loading | works on device with `FEX_MULTIBLOCK=0`; the built-in default is untried (17.14) | needs device, without the `bcd.cfg` line |
 | R5 | launch | `samp.exe` resumes before `samp.dll` finishes; the hold never showed in a log (17.4) | open, unproven | needs device: `[samp-inject]` lines |
 | R6 | launch | real suspend on by default for 32-bit (17.10), untried with GTA SA; possible freeze | open | needs device; off switch `real-suspend = 0` |
-| R7 | in game | NULL read at `0x534134` (17.15) | open, main known blocker | needs device: `[gta-fault]` line |
+| R7 | in game | NULL read at `0x534134` (17.15) | open, main known blocker | model 3991 `GSFreeway7_LAn` has no collision; needs device: `col slot` lines (17.21) |
 | R8 | mods | XAudio2, X3DAudio, XACT, XAPOFX were removed from the 32-bit set | restored; 35 modules compile on Linux | macOS build |
 | R9 | mods | D3DX10/11, Direct2D, MSHTML, .NET loader and other 32-bit libraries were removed | restored; 29 modules compile on Linux, no missing imports (17.19) | device |
 | R10 | mods | ASI loaders as `dinput8.dll` or `d3d9.dll` in the game folder | by source: the iOS `load_builtin` (`loader_ios.c`) keeps the PE file found, so the game-folder copy loads; no change needed; not run | needs device |

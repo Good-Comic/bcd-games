@@ -33,7 +33,7 @@ struct ios_wn32_mod { uint32_t base, size; char name[24]; };
 static uint8_t *win;
 static int ios_av_args_read( uint64_t a, void *b, size_t n )
 {
-    if (a < (uintptr_t)win + 0x10000 || a + n > (uintptr_t)win + 0x800000) return 0;
+    if (a < (uintptr_t)win + 0x10000 || a + n > (uintptr_t)win + 0xa00000) return 0;
     memcpy( b, (void *)(uintptr_t)a, n ); return 1;
 }
 static unsigned ios_wn32_modules( uint64_t w, uint32_t peb, struct ios_wn32_mod *m, unsigned max )
@@ -46,10 +46,20 @@ int main( void )
     struct ios_wn32_mod gta = { 0x400000, 0x100000, "GTA_SA.EXE" }, other = { 0x400000, 0x100000, "speed.exe" };
     uint32_t r[8] = { 0, 0x500000, 0, 0xa2, 0x1000, 0, 0, 0 };
     uint64_t w;
-    win = calloc( 1, 0x800000 ); w = (uintptr_t)win;
+    win = calloc( 1, 0xa00000 ); w = (uintptr_t)win;
     assert( ios_gtaf_models( w, r ) == -1 );
     w32( 0x40cd67, 0x600000 ); w32( 0x40cd58, 20000 );
     w32( 0x600000 + 19000 * 4, 0x500000 ); w32( 0x500004, 0x12345678 );
+    assert( ios_gtaf_models( w, r ) == 1 );                    /* col pool absent: said, not fatal */
+    {
+        float area[4] = { 1.0f, 2.0f, 3.0f, 4.0f };
+        int16_t first = 18000, last = 19500;
+        w32( 0x965560, 0x700000 ); w32( 0x700000, 0x710000 ); w32( 0x700004, 0x720000 ); w32( 0x700008, 2 );
+        win[0x720000] = 0x80;                                  /* slot 0 empty */
+        memcpy( win + 0x71002c, area, 16 ); strcpy( (char *)win + 0x71002c + 0x10, "lan_test" );
+        memcpy( win + 0x71002c + 0x22, &first, 2 ); memcpy( win + 0x71002c + 0x24, &last, 2 );
+        win[0x71002c + 0x29] = 1;
+    }
     assert( ios_gtaf_models( w, r ) == 1 );
     assert( !ios_gtaf_report( w, &other, 1, r, 0x534134, 0 ) );
     assert( ios_gtaf_report( w, &gta, 1, r, 0, 0 ) );          /* EIP not resolved, address 0: still reported */
@@ -70,4 +80,7 @@ with tempfile.TemporaryDirectory() as d:
     subprocess.run([cc, '-Wall', '-Werror', '-D_GNU_SOURCE', str(c), '-o', str(exe)], check=True)
     out = subprocess.run([str(exe)], check=True, capture_output=True, text=True).stderr
 assert 'ECX=0x00500000 is model 19000: key=0x12345678' in out and '(NO COLLISION)' in out, out
+assert 'col pool not readable' in out, out
+assert "col slot 1 'lan_test' models 18000-19500 active=0 required=1 refs=0 area=1.0,2.0,3.0,4.0" in out, out
+assert 'model 19000: 1 col slots cover it (1 used, 0 loaded)' in out, out
 print('PASS: [gta-fault]')

@@ -33,3 +33,21 @@ occured" dialog and exit `0xc0000005`. No `[gta-fault]` line: the fault came thr
 `ios_wow_null_diag_bus`. The commit of that IPA is not in the log.
 `signal_arm64_ios.c` now calls `ios_gta_fault_diag` there too. Also fixed: a first fault with unresolved EIP (0) at
 address 0 was taken for a repeat. Test (Linux): `check-gta-fault-diag.py`. Not compiled for iOS. Crash still open.
+
+## 17.21 cause narrowed, col slot report: PORT-ONLY (awaiting test), base `b1867ced`
+Device log 2026-12-23 20:24 (iPhone17,1, iOS 27.2, build 0.1.1000):
+`ECX=0x03895118 is model 3991: key=0xba9dbcd7 txd=803 flags=0x00c0 col=0x00000000 (NO COLLISION)`.
+- Model 3991 = `GSFreeway7_LAn` (mtasa-resources `objects.xml`); the uppercase name CRC equals the key. Stock model ID.
+- `0x534134` is inside `CEntity::GetBoundRect` `0x534120` (gta-reversed `7beed6d` `source/game_sa/Entity/Entity.cpp`),
+  which reads `colModel` bounding box at offset 0. NULL `colModel` explains the NULL read at address 0.
+- Not established: why the collision is missing (col file not streamed in, stale `MODELS\CINFO.BIN`, modified game
+  files, or a fault of the port in file reading or emulation).
+
+| source | target | purpose |
+|---|---|---|
+| plugin-sdk `15f15b6` `CColStore.cpp:13`, `CColStore.h`, `CPool.h` | `build/ntdll-unix/ios_gta_fault_diag.h` | list col slots covering a model without collision |
+
+Test (Linux): `check-gta-fault-diag.py`. Not compiled for iOS, not run on device. Crash still open.
+
+Reading the next log: `active=0` means the col file was not loaded when the entity was added; `active=1` means it was
+loaded and gave this model nothing (file content or parsing); no covering slot means the startup pass never saw it.
