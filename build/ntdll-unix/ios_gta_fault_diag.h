@@ -84,7 +84,6 @@ static int ios_gtaf_report( uint64_t win, const struct ios_wn32_mod *mods, unsig
     return 1;
 }
 
-#ifndef IOS_GTAF_HOST_TEST
 /* Mach exception thread. Same x32 register mapping as ios_wow_null_diag.h. */
 static __attribute__((noinline)) void ios_gta_fault_diag( const arm_thread_state64_t *st, uintptr_t thread_teb,
                                                           int exception, uintptr_t fault_addr )
@@ -109,6 +108,5 @@ static __attribute__((noinline)) void ios_gta_fault_diag( const arm_thread_state
     if (ios_av_args_read( st->__x[28], &bb, 8 ) && bb >= 0x10000) eip = ios_native_rip_from_hostpc( bb, pc, &why );
     ios_gtaf_report( base, mods, 1, r, (uint32_t)eip, (uint32_t)(fault_addr - base) );
 }
-#endif
 
 #endif

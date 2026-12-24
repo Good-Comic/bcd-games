@@ -5954,7 +5954,7 @@ jobs:
         shell: bash  # PORT-ONLY STRIP-BUILD
         run: |  # PORT-ONLY STRIP-BUILD
           set -euo pipefail  # PORT-ONLY STRIP-BUILD
-          for f in aarch64-windows/{ntdll,wow64,wow64win,xtajit,dxgi,winemetal}.dll i386-windows/{ntdll,kernel32,d3d9,d3d9-emulated,dxgi,winemetal,dsound,ws2_32,dinput8}.dll; do  # PORT-ONLY STRIP-BUILD
+          for f in aarch64-windows/{ntdll,wow64,wow64win,xtajit,dxgi,winemetal}.dll i386-windows/{ntdll,kernel32,d3d9,d3d9-emulated,dxgi,winemetal,dsound,ws2_32,dinput8,d3dx9_25,wininet,wsock32,winmm,msacm32,version,xaudio2_7,x3daudio1_7}.dll; do  # PORT-ONLY STRIP-BUILD
             test -f "app/Madeira/$f" || { echo "::error::missing app/Madeira/$f"; exit 1; }  # PORT-ONLY STRIP-BUILD
           done  # PORT-ONLY STRIP-BUILD
 

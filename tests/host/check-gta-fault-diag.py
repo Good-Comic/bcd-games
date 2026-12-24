@@ -20,7 +20,14 @@ harness = r'''
 #include <string.h>
 #include <strings.h>
 #include <unistd.h>
-#define IOS_GTAF_HOST_TEST 1
+#include <stddef.h>
+typedef struct { uint64_t __x[29], pc; } arm_thread_state64_t;
+#define __darwin_arm_thread_state64_get_pc(s) ((s).pc)
+#define EXC_BAD_ACCESS 1
+typedef struct { char pad[0x180c]; int32_t WowTebOffset; } TEB;
+#define IOS_WN32_TEB_WOWOFF offsetof( TEB, WowTebOffset )
+#define IOS_WN32_TEB_PEB 0x30
+static int ios_av_args_pc_is_jit( uint64_t pc ) { return pc != 0; }
 struct ios_wn32_mod { uint32_t base, size; char name[24]; };
 static uint8_t *win;
 static int ios_av_args_read( uint64_t a, void *b, size_t n )
@@ -28,7 +35,10 @@ static int ios_av_args_read( uint64_t a, void *b, size_t n )
     if (a < (uintptr_t)win + 0x10000 || a + n > (uintptr_t)win + 0x800000) return 0;
     memcpy( b, (void *)(uintptr_t)a, n ); return 1;
 }
+static unsigned ios_wn32_modules( uint64_t w, uint32_t peb, struct ios_wn32_mod *m, unsigned max )
+{ (void)w; (void)peb; (void)m; (void)max; return 0; }
 #include "HEADER"
+uint64_t ios_native_rip_from_hostpc( uint64_t a, uint64_t b, const char **w ) { (void)b; (void)w; return a; }
 static void w32( uint32_t a, uint32_t v ) { memcpy( win + a, &v, 4 ); }
 int main( void )
 {
@@ -45,6 +55,7 @@ int main( void )
     assert( !ios_gtaf_report( w, &gta, 1, r, 0x534134, 0 ) );
     assert( ios_gtaf_report( w, &gta, 1, r, 1, 0 ) && ios_gtaf_report( w, &gta, 1, r, 2, 0 ) );
     assert( !ios_gtaf_report( w, &gta, 1, r, 3, 0 ) );
+    { arm_thread_state64_t st = { { 0 }, 0 }; ios_gta_fault_diag( &st, 0, EXC_BAD_ACCESS, 0 ); }   /* glue compiles and returns */
     return 0;
 }
 '''.replace('HEADER', str(header))
