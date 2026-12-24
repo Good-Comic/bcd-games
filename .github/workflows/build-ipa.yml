@@ -2318,6 +2318,11 @@ jobs:
         continue-on-error: true
         run: python3 tests/host/check-ntprotect-early-store.py
 
+      - name: SA-MP read-only OldProtect store
+        if: ${{ !inputs.skip_checks }}
+        continue-on-error: true
+        run: python3 tests/host/check-oldprot-store.py
+
       - name: Check virtual storage device contracts
         if: ${{ !inputs.skip_checks }}
         continue-on-error: true

@@ -68,6 +68,7 @@ Statuses: TODO, COPIED (awaiting test), PORT-ONLY (awaiting test), TESTED, SAME,
 | 17.10 | A 32-bit caller's SuspendThread holds the thread when MADEIRA_REAL_SUSPEND is unset (MAP: samp-real-suspend) | PORT-ONLY (awaiting test) |
 | 17.11 | "sampcheck.exe -c" stays suspended like gta_sa.exe; its forced start deadlocked the remote thread on the loader lock (MAP: samp-check-suspend) | TESTED |
 | 17.12 | GetThreadContext reads registers of a thread running 32-bit code (MAP: samp-wow-context) | TESTED |
+| 17.13 | VirtualProtect with OldProtect in a read-only page stores the value and succeeds; replaces the 17.3 refusal (MAP: samp-oldprot-store) | PORT-ONLY (awaiting test) |
 | 18 | Process lifetime monitoring | TODO |
 | 19 | Runtime optimizations | TODO |
 | 20 | Dedicated packaging | TODO |

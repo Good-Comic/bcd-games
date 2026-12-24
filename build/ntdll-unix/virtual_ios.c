@@ -42600,6 +42600,35 @@ static void ios_ec_hook_report( int idx, const unsigned char *pe, const unsigned
 
 
 #ifdef WINE_IOS
+/* PORT-ONLY SAMP-OLDPROT: store an OldProtect value into a page the host has no write access to,
+ * by granting it for the one store and then putting the protection back. FEX does not see the
+ * store, so a page it write-protected for self-modifying code stays protected. A page that cannot
+ * be read (no access, guard, not committed) is left alone. Returns 0 if nothing was stored. */
+static int ios_store_old_prot( ULONG *ptr, ULONG value )
+{
+    mach_vm_address_t page = (uintptr_t)ptr & ~(uintptr_t)host_page_mask, region = page;
+    mach_vm_size_t len = ((((uintptr_t)(ptr + 1) - 1) | host_page_mask) + 1) - page, region_len = 0;
+    vm_region_basic_info_data_64_t info;
+    mach_msg_type_number_t count = VM_REGION_BASIC_INFO_COUNT_64;
+    mach_port_t object = MACH_PORT_NULL;
+    static int said;
+
+    if (mach_vm_region( mach_task_self(), &region, &region_len, VM_REGION_BASIC_INFO_64,
+                        (vm_region_info_t)&info, &count, &object ) != KERN_SUCCESS ||
+        region > page || region + region_len < page + len || !(info.protection & VM_PROT_READ) ||
+        mach_vm_protect( mach_task_self(), page, len, FALSE, VM_PROT_READ | VM_PROT_WRITE ) != KERN_SUCCESS)
+    {
+        if (said++ < 8) dprintf( 2, "[ntprotect-ro-oldprot] OldProtect %p could not be written\n", ptr );
+        return 0;
+    }
+    *ptr = value;
+    mach_vm_protect( mach_task_self(), page, len, FALSE, info.protection );
+    if (said++ < 8) dprintf( 2, "[ntprotect-ro-oldprot] wrote %#x to read-only OldProtect %p\n", (unsigned)value, ptr );
+    return 1;
+}
+#endif
+
+#ifdef WINE_IOS
 /* ajan18-bnet-cef (build 597): env.MADEIRA_PROTECT_WRITECOPY_AS_RW = 1 (Battle.net's launcher entry only): a 32-bit program that write-protects
  * an image data page it has written (V8's flag freeze, Battle.net's Chromium renderers) is told the old protection was PAGE_READWRITE, as on
  * Windows, not the recorded PAGE_WRITECOPY. See ios_wc_old_prot.h. */
@@ -42624,6 +42653,9 @@ NTSTATUS WINAPI NtProtectVirtualMemory( HANDLE process, PVOID *addr_ptr, SIZE_T 
 #ifdef WINE_IOS
     int ios_wc_image = 0;   /* ajan18: the range is in an image view (set under the virtual mutex) */
     int ios_ntprotect_early_stored = 0;   /* round 668: the out-parameters were written before set_protection */
+#endif
+#ifdef WINE_IOS
+    ULONG *ios_user_old_prot = NULL, ios_old_prot_local = 0;   /* SAMP-OLDPROT, see below */
 #endif
 
 #ifdef WINE_IOS
@@ -42741,23 +42773,17 @@ NTSTATUS WINAPI NtProtectVirtualMemory( HANDLE process, PVOID *addr_ptr, SIZE_T 
     server_enter_uninterrupted_section( &virtual_mutex, &sigset );
 
 #ifdef WINE_IOS
-    /* PORT-ONLY SAMP-OLDPROT: an OldProtect variable in a page with no write access cannot be stored to
-     * after the change. The store is a host fault inside this call, and the thread does not recover from it
-     * (SA-MP's BASS.dll: LoadLibrary never returned). Refuse before anything changes. */
+    /* PORT-ONLY SAMP-OLDPROT: an OldProtect variable in a page with no write access is not stored to
+     * directly. That store is a host fault inside this call, and the thread does not recover from it
+     * (SA-MP's BASS.dll, whose page FEX had write-protected: LoadLibrary never returned). The stores
+     * below go to a local, and ios_store_old_prot() writes it out before the call returns. */
     view = find_view( old_prot, sizeof(*old_prot) );
     /* the whole host page: one writable guest page keeps all of it writable, and that store succeeds */
     if (view && !(get_host_page_vprot( old_prot ) & (VPROT_WRITE | VPROT_WRITECOPY)))
     {
-        static int ios_ro_said;
-        if (ios_ro_said++ < 8)
-            dprintf( 2, "[ntprotect-ro-oldprot] OldProtect %p is not writable (vprot %#x), range %p+0x%lx new_prot %#x: "
-                     "returning access violation\n", old_prot, get_page_vprot( old_prot ), base,
-                     (unsigned long)size, (unsigned)new_prot );
-        status = STATUS_ACCESS_VIOLATION;
-        view = NULL;
+        ios_user_old_prot = old_prot;
+        old_prot = &ios_old_prot_local;
     }
-    if (status) ;
-    else
 #endif
     if ((view = find_view( base, size )))
     {
@@ -42954,6 +42980,8 @@ NTSTATUS WINAPI NtProtectVirtualMemory( HANDLE process, PVOID *addr_ptr, SIZE_T 
             if (!(new_prot & read_bits))
             {
                 ERR("iOS NtProtect-sync: SKIP (new_prot=0x%x has no READ bit)\n", new_prot);
+                if (ios_user_old_prot && !ios_store_old_prot( ios_user_old_prot, ios_old_prot_local ))
+                    status = STATUS_ACCESS_VIOLATION;
                 return status;
             }
         }
@@ -43420,6 +43448,10 @@ NTSTATUS WINAPI NtProtectVirtualMemory( HANDLE process, PVOID *addr_ptr, SIZE_T 
     /* After the existing IAT sync, observe both copies without touching them. */
 #ifdef WINE_IOS
     ios_trace_image_patch( ios_patch_requested, ios_patch_length, new_prot, status );
+#endif
+#ifdef WINE_IOS
+    if (ios_user_old_prot && !ios_store_old_prot( ios_user_old_prot, ios_old_prot_local ))
+        status = STATUS_ACCESS_VIOLATION;
 #endif
     return status;
 }
